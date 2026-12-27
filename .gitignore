@@ -20,3 +20,6 @@ backend/backups/
 Thumbs.db
 ~$*
 *.log
+
+# 簡報只留在本機，不上傳
+*.pptx

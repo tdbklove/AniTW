@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "import:data": "node scripts/importBangumiData.js",
+    "seed:demo": "node scripts/seedDemo.js",
+    "seed:demo:clear": "node scripts/seedDemo.js --clear"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "opencc-js": "^1.4.2"
   }
 }

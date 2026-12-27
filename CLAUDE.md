@@ -121,9 +121,17 @@ anime-tw-guide/
     │   ├── auth.js                  # 檢查後台管理員登入 Token
     │   └── reportLimiter.js         # 限制回報次數，避免洗版
     ├── utils/
-    │   └── urlBuilder.js            # URL 自動拼接＋從外部網址反解析 platform external_id
+    │   ├── urlBuilder.js            # URL 自動拼接＋從外部網址反解析 platform external_id
+    │   ├── validators.js            # 共用的資料檢查規則（平台 ID、整數、選項）
+    │   ├── httpError.js             # 建立可以顯示給使用者的錯誤
+    │   ├── chineseConverter.js      # 繁簡轉換與搜尋關鍵字組合
+    │   ├── timeHelper.js            # 台灣時間格式與目前季度
+    │   └── textCleaner.js           # 把 AniList 簡介的 HTML 轉成純文字
     ├── services/
     │   ├── anilistProxy.js          # 代理呼叫 AniList GraphQL（含 isAdult: false 與 SQLite 快取）
+    │   ├── apiCache.js              # 外部 API 快取（存在 api_cache 表）
+    │   ├── animeData.js             # 整合本地資料，產生卡片、平台連結與下架清單
+    │   ├── reportService.js         # 檢查並儲存訪客回報
     │   ├── csvService.js            # 產生 CSV、檢查上傳內容、比對差異與批次寫入
     │   └── bangumiProxy.js          # 代理呼叫 Bangumi REST（自動帶 User-Agent）
     └── routes/
@@ -167,7 +175,7 @@ anime-tw-guide/
 - **歷年／每季動畫總覽（`pages/archive.vue`）**：切換年份（1990～今年）、季度、排序（人氣／評分／趨勢），支援「載入更多」。
 - **人氣排行榜（`pages/ranking.vue`）**：用 Bootstrap `nav-tabs` 切換「本季人氣榜」「歷年總人氣榜」「歷年高評分榜」，排序與顯示方式依 4.1.1 節。
 - **動畫詳情頁（`pages/anime/[id].vue`）**：雙站評分並列（依 4.1.1 節標示來源）、標題／簡介（標題優先順序：**後台人工覆蓋 ＞ `bangumi-data` 繁中 ＞ Bangumi 簡轉繁 ＞ AniList 預設**；簡介則為**後台人工覆蓋 ＞ Bangumi 簡轉繁 ＞ AniList 預設**）與正版導流按鈕（含下架倒數徽章）。
-- **列表頁的中文標題**：首頁、總覽與排行的卡片只查本地資料庫（後台覆蓋 ＞ `bangumi-data` 繁中），查不到就顯示日文原名。**禁止為了列表逐部呼叫 Bangumi API**，否則會很慢又容易被限流。
+- **列表頁的中文標題**：首頁、總覽與排行的卡片只查本地資料庫（後台覆蓋 ＞ `bangumi-data` 繁中 ＞ `bangumi-data` 簡中轉繁），查不到就顯示日文原名。**禁止為了列表逐部呼叫 Bangumi API**，否則會很慢又容易被限流。
 - **我的想看清單（`pages/watchlist.vue`）**：存在瀏覽器 `localStorage`，訪客不需登入即可收藏。
 
 #### 4.1.1 評分與排行規則（避免「分數高卻排在後面」的混淆）
@@ -586,6 +594,10 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 ---
 
 ## 9. 分階段開發路線圖（直接貼給 Claude Code 的指令）
+
+> **目前進度（2026-12-27）**：Phase 1、Phase 2 已完成；下一步是 Phase 3。
+>
+> **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料。
 
 建議一次只讓 Claude Code 執行一個階段，確認能正常運作後再往下走：
 
