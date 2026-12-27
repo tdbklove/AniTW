@@ -45,7 +45,7 @@
 2. 所有 Vue 元件統一使用 **`<script setup>`** 寫法。
 3. 前端路由**強制使用檔案路由**（`src/pages/`）：禁止手動在 `router/index.js` 手寫每個頁面的 `path` 與 `component` 對應，統一由 `vue-router/auto-routes` 自動匯入。
 4. 樣式優先使用 **Bootstrap 5 Class**（如 `container`、`row`、`card`、`table`、`form-control`、`badge`、`list-group`），只有必要微調才寫少量 `<style scoped>`。
-5. 不要引入大型狀態管理套件（如 Pinia）；共用邏輯放進 `src/composables/` 即可。
+5. 目前的共用邏輯放進 `src/composables/`，**第一版不需要 Pinia**。日後新增「很多頁面要共用同一份資料」的功能（例如會員登入、想看清單同步到伺服器）時，可以加入 Pinia，但只用來存放共用資料；載入流程、無限捲動等各頁獨立的邏輯仍維持 composables。
 6. 所有外連到正版平台或公告頁面的 `<a>` 標籤都要加上 `target="_blank" rel="noopener noreferrer"`，確保瀏覽安全。
 7. 後端寫入資料庫的 SQL 查詢一律使用**參數化查詢（Prepared Statements）**，避免 SQL Injection。
 8. **過濾成人向作品**：AniList GraphQL 所有公開列表與搜尋查詢，預設都要加上 **`isAdult: false`**，避免 R18 作品出現在首頁或排行榜。
@@ -617,6 +617,8 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 ## 9. 分階段開發路線圖（直接貼給 Claude Code 的指令）
 
 > **目前進度（2026-12-27）**：第一版（Phase 1 至 Phase 5）已完成。啟動教學請看 `README.md`。
+>
+> **第一版完成後的調整**：歷年總覽與排行榜改成無限捲動；待補清單改成分頁；移除港澳地區設定，前台只顯示已確認台灣可看的平台。
 >
 > **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料、`npm run lint` 檢查程式、`npm run lint:fix` 自動修正。
 
