@@ -1,9 +1,10 @@
-// 檢查並儲存訪客的資料錯誤回報。規則寫在 CLAUDE.md 4.1.2 節。
+// 檢查並儲存訪客的資料錯誤回報，也提供後台查看與處理。規則寫在 CLAUDE.md 4.1.2 與 4.3.2 節。
 // 前端也會先檢查一次，但任何人都能跳過網頁直接呼叫 API，所以這裡才是真正的防線。
 
 import { db } from '../db/database.js'
 import { createHttpError } from '../utils/httpError.js'
-import { isValidExternalId, REGION_CODES } from '../utils/validators.js'
+import { isValidExternalId, parseChoice, REGION_CODES } from '../utils/validators.js'
+import { chooseTitle, getLocalAnime } from './animeData.js'
 
 const MAX_OPEN_REPORTS_PER_GROUP = 20
 const infoFields = ['title', 'synopsis', 'cover', 'air_date']
@@ -117,4 +118,111 @@ export function saveReport(anilistId, body) {
     regionMo: getRegionValue('MO'),
     infoField: body.infoField ?? null,
   })
+}
+
+const findReports = db.prepare(`
+  SELECT reports.*, platforms.name AS platform_name
+  FROM anime_reports AS reports
+  LEFT JOIN platforms ON platforms.id = reports.platform_id
+  WHERE reports.status = ?
+  ORDER BY reports.id DESC
+  LIMIT 1000
+`)
+const updateReportStatus = db.prepare(`
+  UPDATE anime_reports SET
+    status = @status,
+    resolved_at = CASE WHEN @status = 'open' THEN NULL ELSE CURRENT_TIMESTAMP END
+  WHERE id = @id
+`)
+
+/** 取出一筆回報中訪客建議的內容；沒有建議的類型回傳 null。 */
+function getSuggestedValue(report) {
+  if (report.report_type === 'wrong_id') {
+    return report.suggested_external_id
+  }
+  if (report.report_type === 'info') {
+    return report.info_field
+  }
+  if (report.report_type === 'region') {
+    return [
+      report.suggested_region_tw && 'TW',
+      report.suggested_region_hk && 'HK',
+      report.suggested_region_mo && 'MO',
+    ]
+      .filter(Boolean)
+      .join(',')
+  }
+  return null
+}
+
+/**
+ * 取得回報清單。同一部動畫、同一平台、同一問題會合併成一筆並計算次數。
+ * @param {string} status open / resolved / dismissed
+ * @returns {object[]} 次數多的排在前面
+ */
+export function getReportGroups(status) {
+  const groups = new Map()
+
+  for (const report of findReports.all(status)) {
+    const key = `${report.anilist_id}|${report.platform_id}|${report.report_type}`
+
+    if (!groups.has(key)) {
+      const anime = getLocalAnime(report.anilist_id)
+      groups.set(key, {
+        key,
+        anilistId: report.anilist_id,
+        title: chooseTitle(anime),
+        titleNative: anime.title_native,
+        coverImage: anime.cover_image,
+        format: anime.format,
+        seasonYear: anime.season_year,
+        platformId: report.platform_id,
+        platformName: report.platform_name,
+        reportType: report.report_type,
+        reportIds: [],
+        suggestions: [],
+        // 資料庫存的是 UTC，加上 Z 讓前端能正確轉成台灣時間。
+        latestAt: `${report.created_at.replace(' ', 'T')}Z`,
+      })
+    }
+
+    const group = groups.get(key)
+    group.reportIds.push(report.id)
+
+    // 計算每個建議值出現幾次，例如 ID 12345 有 3 個人建議。
+    const value = getSuggestedValue(report)
+    if (value) {
+      const suggestion = group.suggestions.find((item) => item.value === value)
+      if (suggestion) {
+        suggestion.count += 1
+      } else {
+        group.suggestions.push({ value, count: 1 })
+      }
+    }
+  }
+
+  const groupList = [...groups.values()]
+  groupList.forEach((group) => group.suggestions.sort((a, b) => b.count - a.count))
+  return groupList.sort((a, b) => b.reportIds.length - a.reportIds.length)
+}
+
+/** 一次更新一組回報的狀態。 */
+export function saveReportStatus(body) {
+  const status = parseChoice(body.status, {
+    label: '處理狀態',
+    allowed: ['open', 'resolved', 'dismissed'],
+  })
+  const { ids } = body
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > 1000 ||
+    !ids.every((id) => Number.isSafeInteger(id) && id > 0)
+  ) {
+    throw createHttpError(400, '請選擇要處理的回報')
+  }
+
+  db.transaction(() => {
+    ids.forEach((id) => updateReportStatus.run({ id, status }))
+  })()
 }

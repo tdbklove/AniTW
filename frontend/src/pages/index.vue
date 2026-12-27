@@ -17,6 +17,7 @@ usePageTitle('')
 
 const { year, season } = getCurrentSeason()
 const seasonAnime = useApiData(() => getJson('/api/anime/season', { year, season }))
+const featured = useApiData(() => getJson('/api/anime/featured'))
 const expiring = useApiData(() => getJson('/api/anime/expiring'))
 
 const animeList = computed(() => seasonAnime.data.value?.items ?? [])
@@ -31,10 +32,11 @@ const expiringPreview = computed(() =>
     .slice(0, 4),
 )
 
-// 兩支 API 分開載入，其中一支失敗時，另一區仍然可以顯示。
+// API 分開載入，其中一支失敗時，另一區仍然可以顯示。
 onMounted(() => {
   seasonAnime.load()
   expiring.load()
+  featured.load()
 })
 </script>
 
@@ -64,6 +66,11 @@ onMounted(() => {
       <RouterLink class="btn btn-outline-primary btn-sm" to="/expiring">看全部下架倒數</RouterLink>
     </div>
     <ExpiringList :items="expiringPreview" />
+  </section>
+
+  <section v-if="featured.data.value?.items.length" class="mb-5">
+    <h2 class="h4 mb-3">站長精選</h2>
+    <AnimeGrid :items="featured.data.value.items" />
   </section>
 
   <section>

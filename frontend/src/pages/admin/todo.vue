@@ -1,8 +1,212 @@
 <script setup>
-// 待補清單，網址是 /admin/todo。
-import PagePlaceholder from '../../components/PagePlaceholder.vue'
+// 待補清單，網址是 /admin/todo。程式自動找出缺資料的動畫，補完後問題會自動消失。
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import ActionMessage from '../../components/ActionMessage.vue'
+import AnimeSummary from '../../components/AnimeSummary.vue'
+import ErrorMessage from '../../components/ErrorMessage.vue'
+import LoadingSpinner from '../../components/LoadingSpinner.vue'
+import { useAdminAction } from '../../composables/useAdminAction.js'
+import { usePagedAnime } from '../../composables/usePagedAnime.js'
+import { useRouteWatch } from '../../composables/useRouteWatch.js'
+import { adminApi } from '../../services/adminApi.js'
+import { issueLabels } from '../../utils/adminHelper.js'
+import { getCurrentSeason, getYearOptions, seasonOptions } from '../../utils/seasonHelper.js'
+
+const route = useRoute()
+const router = useRouter()
+const currentSeason = getCurrentSeason()
+const yearOptions = getYearOptions()
+
+// 條件放在網址，從編輯頁按「上一頁」回來時才能保留。
+const filters = computed(() => ({
+  scope: route.query.scope === 'popular' ? 'popular' : 'season',
+  year: Number(route.query.year) || currentSeason.year,
+  season: String(route.query.season ?? currentSeason.season),
+}))
+const activeIssue = computed(() => String(route.query.issue ?? ''))
+const checkedCount = ref(0)
+
+const { items, hasNextPage, isLoading, errorMessage, reload, loadMore } = usePagedAnime(
+  async (page) => {
+    // 歷年人氣不需要年份與季度。
+    const query = filters.value.scope === 'season' ? filters.value : { scope: 'popular' }
+    const result = await adminApi.get('/todo', { ...query, page })
+    // 重新載入第 1 頁時從頭計算，載入更多時則累加。
+    checkedCount.value = result.checkedCount + (page === 1 ? 0 : checkedCount.value)
+    return result
+  },
+)
+const action = useAdminAction()
+
+const shownItems = computed(() =>
+  activeIssue.value
+    ? items.value.filter((item) => item.issues.includes(activeIssue.value))
+    : items.value,
+)
+
+/** 計算某個問題有幾部動畫。 */
+function countIssue(issue) {
+  return items.value.filter((item) => item.issues.includes(issue)).length
+}
+
+function updateQuery(changes) {
+  router.push({ query: { ...route.query, ...changes } })
+}
+
+async function confirmNoPlatform(item) {
+  const isSuccess = await action.run(
+    () => adminApi.put(`/anime/${item.anilistId}/streaming-status`, { noTwPlatform: true }),
+    `已標記「${item.title}」台灣無正版，90 天後會提醒複查`,
+  )
+  if (isSuccess) {
+    // 直接從畫面移除已解決的問題，不用重新載入整份清單。
+    item.issues = item.issues.filter(
+      (issue) => !['missing_platform', 'needs_recheck'].includes(issue),
+    )
+    items.value = items.value.filter((other) => other.issues.length > 0)
+  }
+}
+
+useRouteWatch(() => JSON.stringify(filters.value), reload)
 </script>
 
 <template>
-  <PagePlaceholder title="待補清單" description="自動篩出需要人工處理的動畫。" phase="Phase 4" />
+  <h1 class="h2 mb-3">待補清單</h1>
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <RouterLink
+        class="nav-link"
+        :class="{ active: filters.scope === 'season' }"
+        :to="{ query: {} }"
+      >
+        單一季度
+      </RouterLink>
+    </li>
+    <li class="nav-item">
+      <RouterLink
+        class="nav-link"
+        :class="{ active: filters.scope === 'popular' }"
+        :to="{ query: { scope: 'popular' } }"
+      >
+        歷年人氣前 100 部
+      </RouterLink>
+    </li>
+  </ul>
+
+  <div class="row g-3 mb-3">
+    <template v-if="filters.scope === 'season'">
+      <div class="col-12 col-md-4 col-xl-3">
+        <label class="form-label" for="todo-year">年份</label>
+        <select
+          id="todo-year"
+          class="form-select"
+          :value="filters.year"
+          @change="updateQuery({ year: $event.target.value })"
+        >
+          <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4 col-xl-3">
+        <label class="form-label" for="todo-season">季度</label>
+        <select
+          id="todo-season"
+          class="form-select"
+          :value="filters.season"
+          @change="updateQuery({ season: $event.target.value })"
+        >
+          <option v-for="option in seasonOptions" :key="option.value" :value="option.value">
+            {{ option.label }}（{{ option.months }}）
+          </option>
+        </select>
+      </div>
+    </template>
+    <div class="col-12 col-md-4 col-xl-3">
+      <label class="form-label" for="todo-issue">問題</label>
+      <select
+        id="todo-issue"
+        class="form-select"
+        :value="activeIssue"
+        @change="updateQuery({ issue: $event.target.value || undefined })"
+      >
+        <option value="">全部問題</option>
+        <option v-for="(label, issue) in issueLabels" :key="issue" :value="issue">
+          {{ label }}（{{ countIssue(issue) }}）
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <p v-if="checkedCount > 0" role="status">
+    已完成 {{ checkedCount - items.length }}／{{ checkedCount }} 部，依人氣排序。
+  </p>
+  <ActionMessage :success="action.successMessage.value" :error="action.errorMessage.value" />
+
+  <table v-if="shownItems.length > 0" class="table stack-table align-middle">
+    <thead>
+      <tr>
+        <th scope="col">動畫</th>
+        <th scope="col">問題</th>
+        <th scope="col">查證</th>
+        <th scope="col">處理</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in shownItems" :key="item.anilistId">
+        <td><AnimeSummary :anime="item" /></td>
+        <td data-label="問題">
+          <span v-for="issue in item.issues" :key="issue" class="badge text-bg-warning me-1">
+            {{ issueLabels[issue] }}
+          </span>
+        </td>
+        <td data-label="查證">
+          <details>
+            <summary class="py-2 text-nowrap">到各平台搜尋</summary>
+            <a
+              v-for="link in item.searchLinks"
+              :key="link.platformId"
+              class="d-block py-2 small"
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ link.name }}</a
+            >
+          </details>
+        </td>
+        <td>
+          <div class="d-flex flex-wrap gap-2">
+            <RouterLink
+              class="btn btn-sm btn-primary"
+              :to="{ path: '/admin/anime', query: { id: item.anilistId } }"
+            >
+              編輯
+            </RouterLink>
+            <button
+              v-if="
+                item.issues.includes('missing_platform') || item.issues.includes('needs_recheck')
+              "
+              class="btn btn-sm btn-outline-primary"
+              type="button"
+              :disabled="action.isSaving.value"
+              @click="confirmNoPlatform(item)"
+            >
+              確認台灣無正版
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p v-else-if="!isLoading && !errorMessage" class="alert alert-success">
+    {{ activeIssue ? '目前載入的動畫沒有這個問題。' : '這個範圍的資料都補齊了。' }}
+  </p>
+
+  <LoadingSpinner v-if="isLoading" />
+  <ErrorMessage v-else-if="errorMessage" :message="errorMessage" @retry="loadMore" />
+  <div v-else-if="hasNextPage" class="text-center">
+    <button class="btn btn-outline-primary px-5" type="button" @click="loadMore">
+      再檢查 50 部
+    </button>
+  </div>
 </template>

@@ -129,12 +129,13 @@ async function fetchPage(query, variables) {
  * @param {string} options.season WINTER / SPRING / SUMMER / FALL
  * @param {string} options.sort popularity / score / trending
  * @param {number} options.page 第幾頁
+ * @param {number} [options.perPage] 一頁幾部，最多 50
  * @returns {Promise<{ media: object[], hasNextPage: boolean }>}
  */
-export function getSeasonAnime({ year, season, sort, page }) {
+export function getSeasonAnime({ year, season, sort, page, perPage = 24 }) {
   const query = `
-    query ($year: Int, $season: MediaSeason, $sort: [MediaSort], $page: Int) {
-      Page(page: $page, perPage: 24) {
+    query ($year: Int, $season: MediaSeason, $sort: [MediaSort], $page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
         pageInfo { hasNextPage }
         media(
           type: ANIME, isAdult: false,
@@ -144,8 +145,8 @@ export function getSeasonAnime({ year, season, sort, page }) {
     }
     ${cardFields}
   `
-  return getWithCache(`anilist:season:${year}:${season}:${sort}:${page}`, HOUR_MS, () =>
-    fetchPage(query, { year, season, sort: sortOptions[sort], page }),
+  return getWithCache(`anilist:season:${year}:${season}:${sort}:${perPage}:${page}`, HOUR_MS, () =>
+    fetchPage(query, { year, season, sort: sortOptions[sort], page, perPage }),
   )
 }
 
@@ -154,12 +155,13 @@ export function getSeasonAnime({ year, season, sort, page }) {
  * @param {object} options
  * @param {string} options.type popularity（歷年人氣）或 score（歷年高評分）
  * @param {number} options.page 第幾頁
+ * @param {number} [options.perPage] 一頁幾部，最多 50
  * @returns {Promise<{ media: object[], hasNextPage: boolean }>}
  */
-export function getAllTimeRanking({ type, page }) {
+export function getAllTimeRanking({ type, page, perPage = 24 }) {
   const query = `
-    query ($sort: [MediaSort], $minPopularity: Int, $page: Int) {
-      Page(page: $page, perPage: 24) {
+    query ($sort: [MediaSort], $minPopularity: Int, $page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
         pageInfo { hasNextPage }
         media(
           type: ANIME, isAdult: false,
@@ -169,11 +171,12 @@ export function getAllTimeRanking({ type, page }) {
     }
     ${cardFields}
   `
-  return getWithCache(`anilist:ranking:${type}:${page}`, 6 * HOUR_MS, () =>
+  return getWithCache(`anilist:ranking:${type}:${perPage}:${page}`, 6 * HOUR_MS, () =>
     fetchPage(query, {
       sort: sortOptions[type],
       minPopularity: type === 'score' ? MIN_POPULARITY_FOR_SCORE_RANKING : 0,
       page,
+      perPage,
     }),
   )
 }
@@ -265,11 +268,12 @@ export function getAnimeDetail(anilistId) {
         endDate { year month day }
         nextAiringEpisode { episode airingAt }
         studios(isMain: true) { nodes { name } }
+        externalLinks { site url type language }
       }
     }
     ${cardFields}
   `
-  return getWithCache(`anilist:detail:${anilistId}`, 6 * HOUR_MS, async () => {
+  return getWithCache(`anilist:detail:v2:${anilistId}`, 6 * HOUR_MS, async () => {
     const { Media } = await callAnilist(query, { id: anilistId })
     saveAnimeList([Media])
     return Media

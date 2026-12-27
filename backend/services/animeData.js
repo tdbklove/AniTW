@@ -81,6 +81,17 @@ const searchLocalIds = db.prepare(`
   LIMIT 50
 `)
 
+const findFeaturedIds = db
+  .prepare(
+    'SELECT anilist_id FROM anime_overrides WHERE is_featured = 1 ORDER BY updated_at DESC LIMIT 12',
+  )
+  .pluck()
+
+/** 取得站長設為首頁精選的動畫 ID，最多 12 部。 */
+export function getFeaturedIds() {
+  return findFeaturedIds.all()
+}
+
 /** 從本地資料庫取得一部動畫（含人工覆蓋），不存在時回傳 undefined。 */
 export function getLocalAnime(anilistId) {
   return findAnime.get(anilistId)
@@ -99,7 +110,7 @@ export function chooseTitle(localAnime, extraChineseTitle = null) {
 }
 
 /** 把資料庫的三個地區欄位，轉成前端比較好用的陣列，例如 ['TW', 'HK']。 */
-function getRegions(link) {
+export function getRegions(link) {
   const regions = []
   if (link.region_tw) regions.push('TW')
   if (link.region_hk) regions.push('HK')

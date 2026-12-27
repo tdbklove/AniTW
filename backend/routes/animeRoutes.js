@@ -3,13 +3,14 @@
 // Express 5 會自動把 async 函式的錯誤交給 server.js 統一處理，不用每支都寫 try/catch。
 
 import express from 'express'
-import { reportLimiter } from '../middleware/reportLimiter.js'
+import { reportLimiter } from '../middleware/rateLimiter.js'
 import {
   chooseTitle,
   findLocalAnimeIds,
   formatAnimeCard,
   getActivePlatforms,
   getExpiringList,
+  getFeaturedIds,
   getLocalAnime,
 } from '../services/animeData.js'
 import {
@@ -135,6 +136,13 @@ animeRoutes.get('/anime/expiring', async (request, response) => {
   }
 
   response.json({ items })
+})
+
+// 站長在後台設定的首頁精選
+animeRoutes.get('/anime/featured', async (request, response) => {
+  const featuredIds = getFeaturedIds()
+  const mediaList = featuredIds.length > 0 ? await getAnimeByIds(featuredIds) : []
+  response.json({ items: mediaList.map(formatAnimeCard) })
 })
 
 // 動畫詳情。:anilistId 會符合任何文字，所以必須放在上面幾個固定網址之後。

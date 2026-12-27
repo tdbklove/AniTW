@@ -48,6 +48,24 @@ h3,
   --bs-btn-active-border-color: var(--site-ink);
 }
 
+/* 分頁標籤與後台選單使用網站配色。 */
+.nav {
+  --bs-nav-link-color: var(--site-ink);
+  --bs-nav-link-hover-color: var(--site-ink);
+  --bs-nav-pills-link-active-bg: #5b3a9e;
+}
+
+/* 橫向排列的勾選框：讓方框與文字對齊，而且整塊都容易點到。 */
+.form-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-check-inline .form-check-input {
+  margin-top: 0;
+}
+
 /* 鍵盤操作時，清楚標出目前選到的項目。 */
 a:focus-visible,
 button:focus-visible {
@@ -83,5 +101,39 @@ button:focus-visible {
   .nav-link {
     padding-top: 0.625rem !important;
     padding-bottom: 0.625rem !important;
+  }
+}
+
+/* 後台表格：手機上改成一筆一張卡片，欄位名稱取自 td 的 data-label。 */
+@media (max-width: 767.98px) {
+  .stack-table thead {
+    display: none;
+  }
+
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .stack-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ddd4e6;
+    border-radius: 6px;
+  }
+
+  .stack-table td {
+    padding: 0.375rem 0;
+    border: 0;
+  }
+
+  .stack-table td[data-label]::before {
+    display: block;
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+    content: attr(data-label);
   }
 }

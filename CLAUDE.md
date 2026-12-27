@@ -77,12 +77,15 @@ anime-tw-guide/
 │       ├── router/
 │       │   └── index.js             # 匯入自動產生的檔案路由＋設定後台登入守衛
 │       ├── services/
-│       │   └── apiClient.js         # 統一用 fetch 呼叫我們自己的後端 /api/...
+│       │   ├── apiClient.js         # 統一用 fetch 呼叫我們自己的後端 /api/...
+│       │   ├── adminApi.js          # 後台 API 請求（自動帶 Token，過期就回登入頁）
+│       │   └── adminSession.js      # 儲存與清除登入 Token
 │       ├── utils/
 │       │   ├── seasonHelper.js      # 計算目前季度、產生歷年年份/季節選單
 │       │   ├── textHelper.js        # 過濾 HTML 標籤、格式化評分與地區標籤
-│       │   ├── urlHelper.js         # 共用 URL 拼接函式（供後台即時預覽使用）
-│       │   └── countdownHelper.js   # 計算距離下架剩餘幾天／小時與徽章顏色
+│       │   ├── urlHelper.js         # 直接共用後端的 URL 拼接函式（後台預覽用）
+│       │   ├── countdownHelper.js   # 計算距離下架剩餘幾天／小時與徽章顏色
+│       │   └── adminHelper.js       # 後台的文字對照與時間轉換
 │       ├── components/              # 前後台可共用元件
 │       │   ├── Navbar.vue           # 前台頂部導覽列（含「下架倒數」入口）＋搜尋框
 │       │   ├── Footer.vue           # 前台頁尾（API 來源與正版導流聲明）
@@ -98,13 +101,17 @@ anime-tw-guide/
 │       │   ├── ExpiringList.vue     # 下架清單（首頁與專區共用）
 │       │   ├── WatchlistButton.vue  # 加入／移出想看清單
 │       │   ├── ErrorMessage.vue     # 載入失敗提示與重新載入按鈕
-│       │   └── LoadingSpinner.vue   # 載入中轉圈動畫
+│       │   ├── LoadingSpinner.vue   # 載入中轉圈動畫
+│       │   ├── AnimeSummary.vue     # 後台列表的動畫資訊（封面、標題、類型、年份）
+│       │   ├── LinkForm.vue         # 後台平台連結表單（可貼網址、即時預覽）
+│       │   └── ActionMessage.vue    # 後台動作的成功／失敗訊息
 │       ├── composables/             # 頁面共用的資料流程
 │       │   ├── useApiData.js        # 載入中、成功、失敗的共用流程
 │       │   ├── usePagedAnime.js     # 「載入更多」分頁
 │       │   ├── useRouteWatch.js     # 網址條件改變時重新載入
 │       │   ├── usePageTitle.js      # 瀏覽器分頁標題
-│       │   └── useWatchlist.js      # 想看清單（localStorage）
+│       │   ├── useWatchlist.js      # 想看清單（localStorage）
+│       │   └── useAdminAction.js    # 後台按鈕的送出流程（儲存中、成功、失敗）
 │       └── pages/                   # 【檔案路由資料夾】檔名直接決定網址！
 │           ├── index.vue            # /               → 首頁（當季新番＋即將下架區塊）
 │           ├── archive.vue          # /archive        → 歷年／每季動畫總覽
@@ -136,7 +143,7 @@ anime-tw-guide/
     │   └── seedDemo.js              # 寫入／清除標明【測試】的下架資料（開發用）
     ├── middleware/
     │   ├── auth.js                  # 檢查後台管理員登入 Token
-    │   └── reportLimiter.js         # 限制回報次數，避免洗版
+    │   └── rateLimiter.js           # 限制回報與登入次數，避免洗版與猜密碼
     ├── utils/
     │   ├── urlBuilder.js            # URL 自動拼接＋從外部網址反解析 platform external_id
     │   ├── validators.js            # 共用的資料檢查規則（平台 ID、整數、選項）
@@ -148,7 +155,11 @@ anime-tw-guide/
     │   ├── anilistProxy.js          # 代理呼叫 AniList GraphQL（含 isAdult: false 與 SQLite 快取）
     │   ├── apiCache.js              # 外部 API 快取（存在 api_cache 表）
     │   ├── animeData.js             # 整合本地資料，產生卡片、平台連結與下架清單
-    │   ├── reportService.js         # 檢查並儲存訪客回報
+    │   ├── reportService.js         # 檢查、儲存與合併訪客回報
+    │   ├── adminAnimeService.js     # 後台動畫搜尋、人工覆蓋資料與別名
+    │   ├── linkService.js           # 後台平台連結與下架時間
+    │   ├── platformService.js       # 後台平台規則
+    │   ├── todoService.js           # 找出需要人工補資料的動畫
     │   ├── csvService.js            # 產生 CSV、檢查上傳內容、比對差異與批次寫入
     │   └── bangumiProxy.js          # 代理呼叫 Bangumi REST（自動帶 User-Agent）
     └── routes/
@@ -581,19 +592,22 @@ CREATE TABLE IF NOT EXISTS api_cache (
 | `GET /api/anime/:anilistId` | 動畫詳情（整合 AniList＋Bangumi＋SQLite＋自動拼接 `watch_url`） | 公開 |
 | `POST /api/anime/:anilistId/reports` | 訪客送出資料錯誤回報（有次數限制） | 公開 |
 | `GET /api/platforms` | 取得啟用中的正版平台清單與規則 | 公開 |
+| `GET /api/anime/featured` | 取得站長精選（顯示在首頁） | 公開 |
 | `POST /api/admin/login` | 站長密碼登入，回傳 Token | 公開 |
+| `GET /api/admin/overview` | 後台總覽的統計數字 | 需 Token |
 | `GET /api/admin/anime/suggest?q=` | **模糊關鍵字自動提醒**（整合 SQLite 標題/別名＋繁簡轉換＋Bangumi/AniList） | 需 Token |
-| `GET /api/admin/todo?scope=&year=&season=&issue=&page=` | **待補清單**：自動篩出缺資料的動畫與完成進度（`scope` 為 `season` 或 `popular`） | 需 Token |
+| `GET /api/admin/todo?scope=&year=&season=&page=` | **待補清單**：自動篩出缺資料的動畫與完成進度（`scope` 為 `season` 或 `popular`；問題篩選在前端處理） | 需 Token |
 | `PUT /api/admin/anime/:anilistId/streaming-status` | 標記或取消「台灣無正版」 | 需 Token |
 | `GET /api/admin/reports?status=` | 取得訪客回報（相同問題合併並計次） | 需 Token |
 | `PUT /api/admin/reports/status` | 將一組回報（傳入多個 ID）標為已處理或不需處理 | 需 Token |
 | `GET /api/admin/anime-records` | 取得所有已人工編輯過的動畫列表 | 需 Token |
+| `GET /api/admin/anime/:anilistId` | 取得一部動畫的後台編輯資料 | 需 Token |
 | `GET /api/admin/expiring` | 取得後台下架管理清單（含各平台 `notice_url` 與已設定到期日的連結） | 需 Token |
 | `PUT /api/admin/anime/:anilistId` | 新增或更新某部動畫的人工覆蓋資料（含 `aliases`） | 需 Token |
 | `POST /api/admin/anime/:anilistId/links` | 新增一筆平台動畫 ID／例外網址／下架日期 | 需 Token |
 | `PUT /api/admin/links/:linkId` | 修改既有連結（ID、地區、上架狀態、`expire_at`、`expire_note`） | 需 Token |
 | `DELETE /api/admin/links/:linkId` | 刪除一筆平台連結 | 需 Token |
-| `POST/PUT /api/admin/platforms` | 新增或修改平台字典、URL 拼接範本與下架公告來源連結 | 需 Token |
+| `GET/POST /api/admin/platforms`、`PUT /api/admin/platforms/:id` | 查詢、新增或修改平台字典、URL 拼接範本與下架公告來源連結 | 需 Token |
 | `GET /api/admin/csv/:type` | 下載 CSV 報表（`type` 為 `anime` 或 `links`，可帶入待補清單的篩選條件） | 需 Token |
 | `POST /api/admin/csv/:type/preview` | 上傳 CSV，回傳逐列錯誤與差異預覽，不寫入資料 | 需 Token |
 | `POST /api/admin/csv/:type/import` | 重新檢查並批次套用 CSV，任何一列有錯就全部不寫入 | 需 Token |
@@ -613,7 +627,7 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 
 ## 9. 分階段開發路線圖（直接貼給 Claude Code 的指令）
 
-> **目前進度（2026-12-27）**：Phase 1 至 Phase 3 已完成；下一步是 Phase 4。
+> **目前進度（2026-12-27）**：Phase 1 至 Phase 4 已完成；下一步是 Phase 4B。
 >
 > **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料、`npm run lint` 檢查程式、`npm run lint:fix` 自動修正。
 

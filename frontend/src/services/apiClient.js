@@ -1,10 +1,10 @@
 // 前端所有 API 請求都從這裡送出，頁面不直接使用 fetch，方便統一處理錯誤。
 
 /**
- * 送出請求並取得 JSON，getJson 與 postJson 共用。
+ * 送出請求並取得 JSON，由 getJson、postJson 與 adminApi.js 共用。
  * @throws {Error} 連線失敗或後端回傳錯誤時，message 是可以顯示給使用者的文字
  */
-async function requestJson(path, options) {
+export async function requestJson(path, options) {
   let response
 
   try {
@@ -34,12 +34,17 @@ async function requestJson(path, options) {
  * @returns {Promise<any>} 後端回傳的 JSON 資料
  */
 export function getJson(path, query = {}) {
+  return requestJson(buildPath(path, query))
+}
+
+/** 把查詢條件接到網址後面，例如 /api/todo?page=2。 */
+export function buildPath(path, query) {
   const usedEntries = Object.entries(query).filter(
     ([, value]) => value !== undefined && value !== null && value !== '',
   )
   // URLSearchParams 會自動處理中文與特殊符號的編碼。
   const queryText = new URLSearchParams(usedEntries).toString()
-  return requestJson(queryText ? `${path}?${queryText}` : path)
+  return queryText ? `${path}?${queryText}` : path
 }
 
 /** 送出 JSON 資料給後端，例如訪客回報。 */

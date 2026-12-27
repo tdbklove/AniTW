@@ -1,6 +1,7 @@
 // 前台與後台共用的資料檢查規則。規則只寫在這裡，避免不同 API 的標準不一致。
 
 import { createHttpError } from './httpError.js'
+import { toTaiwanTimeText } from './timeHelper.js'
 
 export const REGION_CODES = ['TW', 'HK', 'MO']
 
@@ -58,4 +59,73 @@ export function parseChoice(value, { label, allowed, defaultValue }) {
     throw createHttpError(400, `${label}不正確`)
   }
   return value
+}
+
+/**
+ * 檢查一般文字：去除前後空白，空白內容轉成 null。
+ * @param {unknown} value 要檢查的內容
+ * @param {object} options
+ * @param {string} options.label 欄位名稱，用在錯誤訊息
+ * @param {number} options.max 最多幾個字
+ * @returns {string|null}
+ */
+export function parseText(value, { label, max }) {
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (typeof value !== 'string') {
+    throw createHttpError(400, `${label}必須是文字`)
+  }
+
+  const text = value.trim()
+  if (text.length > max) {
+    throw createHttpError(400, `${label}最多 ${max} 個字`)
+  }
+  return text || null
+}
+
+/** 檢查是／否欄位，只接受 true 或 false。 */
+export function parseBoolean(value, label) {
+  if (typeof value !== 'boolean') {
+    throw createHttpError(400, `${label}必須是「是」或「否」`)
+  }
+  return value
+}
+
+/** 檢查地區清單，例如 ['TW', 'HK']；空陣列代表地區待確認。 */
+export function parseRegions(value) {
+  if (!Array.isArray(value) || value.some((region) => !REGION_CODES.includes(region))) {
+    throw createHttpError(400, '地區只能選擇台灣、香港或澳門')
+  }
+  return value
+}
+
+/**
+ * 檢查網址，只接受 http 或 https，避免存入 javascript: 這類危險連結。
+ * @returns {string|null} 沒有填寫時回傳 null
+ */
+export function parseUrl(value, label) {
+  const text = parseText(value, { label, max: 1000 })
+  if (text && !(/^https?:\/\/\S+$/i.test(text) && URL.canParse(text))) {
+    throw createHttpError(400, `${label}必須是 http:// 或 https:// 開頭的完整網址`)
+  }
+  return text
+}
+
+/**
+ * 檢查下架時間，格式固定為 2026-12-31T23:59:00+08:00。
+ * @returns {string|null} 沒有填寫時回傳 null，代表沒有期限
+ */
+export function parseExpireAt(value) {
+  const text = parseText(value, { label: '下架時間', max: 25 })
+  if (!text) {
+    return null
+  }
+
+  // 轉換後再轉回來，內容必須一樣，才能抓出 2 月 30 日這種不存在的日期。
+  const date = new Date(text)
+  if (Number.isNaN(date.getTime()) || toTaiwanTimeText(date) !== text) {
+    throw createHttpError(400, '下架時間不正確')
+  }
+  return text
 }

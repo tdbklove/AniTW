@@ -1,8 +1,8 @@
-// 代替前端呼叫 Bangumi API，只用在動畫詳情頁，補充中文標題、簡介與 Bangumi 評分。
+// 代替前端呼叫 Bangumi API：動畫詳情頁用來補充中文標題、簡介與評分，後台用來搜尋中文名稱。
 // 不可以在列表頁逐部呼叫，否則速度很慢，也容易被限制請求。
 
 import { getWithCache } from './apiCache.js'
-import { toTraditional } from '../utils/chineseConverter.js'
+import { toSimplified, toTraditional } from '../utils/chineseConverter.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -42,5 +42,36 @@ export async function getBangumiDetail(bangumiId) {
     // Bangumi 只是補充資料，失敗時詳情頁仍然可以顯示 AniList 的內容。
     console.warn(`無法取得 Bangumi 資料 ${bangumiId}：${error.message}`)
     return null
+  }
+}
+
+/**
+ * 用中文名稱搜尋 Bangumi，只給後台的關鍵字建議使用。
+ * @param {string} keyword 中文關鍵字，繁體會先轉成簡體
+ * @returns {Promise<number[]>} Bangumi ID，最多 20 個；失敗時回傳空陣列
+ */
+export async function searchBangumiIds(keyword) {
+  const simplifiedKeyword = toSimplified(keyword)
+  try {
+    return await getWithCache(`bangumi:search:${simplifiedKeyword}`, DAY_MS, async () => {
+      const response = await fetch('https://api.bgm.tv/v0/search/subjects?limit=20', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': process.env.BANGUMI_USER_AGENT || 'AniTW/0.1',
+        },
+        // type 2 代表動畫。
+        body: JSON.stringify({ keyword: simplifiedKeyword, filter: { type: [2] } }),
+        signal: AbortSignal.timeout(8_000),
+      })
+      if (!response.ok) {
+        throw new Error(`Bangumi 回傳 HTTP ${response.status}`)
+      }
+      const { data } = await response.json()
+      return (data ?? []).map((subject) => subject.id)
+    })
+  } catch (error) {
+    console.warn(`無法搜尋 Bangumi：${error.message}`)
+    return []
   }
 }

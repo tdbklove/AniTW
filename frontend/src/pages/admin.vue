@@ -3,9 +3,14 @@
 // 992px 以下改成從左側滑出的選單。外觀使用 Bootstrap Offcanvas 的 class，
 // 開關則由 Vue 的 isMenuOpen 控制，不使用 Bootstrap 的 JavaScript，避免兩邊同時改畫面。
 import { nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { usePageTitle } from '../composables/usePageTitle.js'
+import { clearAdminSession } from '../services/adminSession.js'
+
+usePageTitle('後台')
 
 const route = useRoute()
+const router = useRouter()
 const isMenuOpen = ref(false)
 const openButton = ref(null)
 const closeButton = ref(null)
@@ -32,6 +37,12 @@ async function openMenu() {
 function closeMenu() {
   isMenuOpen.value = false
   openButton.value.focus()
+}
+
+/** 登出：清除 Token 並回到登入頁。 */
+function logout() {
+  clearAdminSession()
+  router.push('/admin-login')
 }
 
 // 點選連結換頁後，自動收起手機選單。
@@ -91,6 +102,9 @@ watch(
         <RouterLink class="nav-link link-light px-3 py-2" to="/">
           <i class="bi bi-box-arrow-left me-2" aria-hidden="true"></i>返回前台
         </RouterLink>
+        <button class="nav-link link-light px-3 py-2 text-start" type="button" @click="logout">
+          <i class="bi bi-power me-2" aria-hidden="true"></i>登出
+        </button>
       </nav>
     </aside>
 

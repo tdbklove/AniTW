@@ -4,6 +4,7 @@ import express from 'express'
 import { fileURLToPath } from 'node:url'
 import { db } from './db/database.js'
 import { seedPlatforms } from './db/seedPlatforms.js'
+import { adminRoutes } from './routes/adminRoutes.js'
 import { animeRoutes } from './routes/animeRoutes.js'
 
 // 讀取專案根目錄的 .env。還沒建立時會使用預設值，所以找不到檔案不算錯誤。
@@ -34,6 +35,9 @@ app.get('/api/health', (request, response) => {
 
   response.json({ status: 'ok', platformCount })
 })
+
+// 後台 API，除了登入以外都需要 Token
+app.use('/api/admin', adminRoutes)
 
 // 前台公開 API
 app.use('/api', animeRoutes)

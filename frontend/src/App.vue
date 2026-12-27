@@ -8,7 +8,7 @@ import Footer from './components/Footer.vue'
 const route = useRoute()
 
 // 只比對 /admin、/admin-login 與 /admin/ 開頭，避免誤判 /administrator 之類的網址。
-const isAdminPage = computed(() => /^\/admin(-login)?(\/|$)/.test(route.path))
+const isAdminPage = computed(() => /^\/admin(-login)?(\/|$)/i.test(route.path))
 </script>
 
 <template>

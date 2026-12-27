@@ -15,6 +15,14 @@ export function toTraditional(text) {
 }
 
 /**
+ * @param {string} text 繁體中文
+ * @returns {string} 簡體中文
+ */
+export function toSimplified(text) {
+  return convertToSimplified(text)
+}
+
+/**
  * 產生搜尋用的關鍵字組合，例如「間諜」會得到「間諜」與「间谍」。
  * @param {string} keyword 使用者輸入的關鍵字
  * @returns {string[]} 不重複的關鍵字
