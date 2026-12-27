@@ -61,7 +61,9 @@
 ```text
 anime-tw-guide/
 ├── CLAUDE.md                        # 本專案規劃書（Claude Code 會自動讀取）
+├── README.md                        # 新手啟動教學、備份還原與常見問題
 ├── .gitignore                       # 必須忽略 node_modules/、.env、*.db、dist/、backend/backups/
+├── .npmrc                           # 關閉安裝腳本，避免 better-sqlite3 多跑一次編譯而失敗
 ├── .env.example                     # 環境變數範例（後台密碼、連接埠、Bangumi UA）
 ├── package.json                     # 根目錄指令（用 concurrently 同時啟動前後端）
 ├── eslint.config.js                # ESLint 規則（找錯誤，並整合 Prettier）
@@ -160,6 +162,7 @@ anime-tw-guide/
     │   ├── linkService.js           # 後台平台連結與下架時間
     │   ├── platformService.js       # 後台平台規則
     │   ├── todoService.js           # 找出需要人工補資料的動畫
+    │   ├── exportService.js         # 產生人工資料的 JSON 備份
     │   ├── csvService.js            # 產生 CSV、檢查上傳內容、比對差異與批次寫入
     │   └── bangumiProxy.js          # 代理呼叫 Bangumi REST（自動帶 User-Agent）
     └── routes/
@@ -628,7 +631,7 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 
 ## 9. 分階段開發路線圖（直接貼給 Claude Code 的指令）
 
-> **目前進度（2026-12-27）**：Phase 1 至 Phase 4B 已完成；下一步是 Phase 5。
+> **目前進度（2026-12-27）**：第一版（Phase 1 至 Phase 5）已完成。啟動教學請看 `README.md`。
 >
 > **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料、`npm run lint` 檢查程式、`npm run lint:fix` 自動修正。
 
@@ -670,3 +673,4 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 12. **只做前端檢查等於沒檢查**：任何人都能跳過網頁直接呼叫 API，所以停用按鈕只是提升使用體驗，後端一定要重新驗證並使用參數化查詢。
 13. **不要用逗號把多個值塞進同一欄**：例如地區存成 `TW,HK` 會很難查詢、也容易拼錯。畫面上可以用逗號輸入，但存進資料庫前要拆開。
 14. **Excel 會偷改 CSV**：長數字變科學記號、日期格式改變、簡體字變成 `?` 都很常見，所以上傳後一定要先檢查與預覽，不可直接寫入。
+15. **安裝時不要開啟編譯腳本**：`better-sqlite3` 已附上編譯好的檔案，但依照 `package-lock.json` 安裝時，npm 仍可能嘗試重新編譯，沒有 Python 與 C++ 工具的電腦就會失敗，所以 `.npmrc` 設定了 `ignore-scripts=true`。

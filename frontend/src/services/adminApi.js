@@ -47,21 +47,38 @@ export const adminApi = {
 }
 
 /**
- * 下載 CSV 報表。因為需要帶 Token，不能只用一般的連結下載。
- * @param {string} type anime（動畫資料）或 links（平台連結）
- * @param {object} query 範圍與篩選條件
+ * 下載檔案並存到使用者的電腦。因為需要帶 Token，不能只用一般的連結下載。
+ * @param {string} path API 路徑
+ * @param {string} fileName 存檔的名稱
  */
-export async function downloadCsv(type, query) {
-  const file = await requestAdmin('GET', buildPath(`/csv/${type}`, query), {
-    request: requestFile,
-  })
+async function downloadFile(path, fileName) {
+  const file = await requestAdmin('GET', path, { request: requestFile })
 
   // 建立暫時的連結並自動點擊，瀏覽器就會開始下載。
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
-  const today = new Date().toLocaleDateString('sv-SE')
-  link.download = `AniTW-${type === 'anime' ? '動畫資料' : '平台連結'}-${today}.csv`
+  link.download = fileName
   link.click()
   // 稍後再釋放記憶體，避免瀏覽器還沒開始下載就失效。
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+}
+
+/** 取得今天的日期，例如 2026-12-27，用在檔名。 */
+function getToday() {
+  return new Date().toLocaleDateString('sv-SE')
+}
+
+/** 下載人工資料與平台規則的 JSON 備份。 */
+export function downloadBackup() {
+  return downloadFile('/export', `AniTW-備份-${getToday()}.json`)
+}
+
+/**
+ * 下載 CSV 報表。
+ * @param {string} type anime（動畫資料）或 links（平台連結）
+ * @param {object} query 範圍與篩選條件
+ */
+export function downloadCsv(type, query) {
+  const typeName = type === 'anime' ? '動畫資料' : '平台連結'
+  return downloadFile(buildPath(`/csv/${type}`, query), `AniTW-${typeName}-${getToday()}.csv`)
 }

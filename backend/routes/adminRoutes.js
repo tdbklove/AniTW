@@ -14,6 +14,7 @@ import {
   suggestAnime,
 } from '../services/adminAnimeService.js'
 import { applyCsv, exportCsv, previewCsv } from '../services/csvService.js'
+import { getBackupData } from '../services/exportService.js'
 import { createLink, deleteLink, getLinksWithExpiry, updateLink } from '../services/linkService.js'
 import { createPlatform, getAllPlatforms, savePlatform } from '../services/platformService.js'
 import { getReportGroups, saveReportStatus } from '../services/reportService.js'
@@ -238,6 +239,11 @@ adminRoutes.post('/csv/:type/preview', readCsvFile, (request, response) => {
 // 套用：重新檢查一次，全部正確才會寫入
 adminRoutes.post('/csv/:type/import', readCsvFile, async (request, response) => {
   response.json(await applyCsv(parseCsvType(request), request.body))
+})
+
+// 匯出 JSON 備份。加上縮排，用記事本打開也看得清楚。
+adminRoutes.get('/export', (request, response) => {
+  response.type('application/json').send(JSON.stringify(getBackupData(), null, 2))
 })
 
 // 平台規則
