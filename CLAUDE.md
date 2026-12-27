@@ -103,13 +103,14 @@ anime-tw-guide/
 │       │   ├── ExpiringList.vue     # 下架清單（首頁與專區共用）
 │       │   ├── WatchlistButton.vue  # 加入／移出想看清單
 │       │   ├── ErrorMessage.vue     # 載入失敗提示與重新載入按鈕
+│       │   ├── InfiniteScroll.vue   # 無限捲動，快到底部時通知頁面載入下一頁
 │       │   ├── LoadingSpinner.vue   # 載入中轉圈動畫
 │       │   ├── AnimeSummary.vue     # 後台列表的動畫資訊（封面、標題、類型、年份）
 │       │   ├── LinkForm.vue         # 後台平台連結表單（可貼網址、即時預覽）
 │       │   └── ActionMessage.vue    # 後台動作的成功／失敗訊息
 │       ├── composables/             # 頁面共用的資料流程
 │       │   ├── useApiData.js        # 載入中、成功、失敗的共用流程
-│       │   ├── usePagedAnime.js     # 「載入更多」分頁
+│       │   ├── usePagedAnime.js     # 無限捲動的分頁載入，按上一頁回來時恢復清單
 │       │   ├── useRouteWatch.js     # 網址條件改變時重新載入
 │       │   ├── usePageTitle.js      # 瀏覽器分頁標題
 │       │   ├── useWatchlist.js      # 想看清單（localStorage）
@@ -204,7 +205,7 @@ anime-tw-guide/
   - 提供平台篩選與地區篩選（全部／台灣／香港／澳門）。
   - 使用 `ExpiringBadge.vue`：`<= 3` 天紅色 `bg-danger`、`4–14` 天黃色 `bg-warning text-dark`、`>= 15` 天藍色 `bg-info text-dark`。
   - 底部註明：「授權期限與續約狀況可能隨時變動，實際下架時間請以各平台官方公告為準。」
-- **歷年／每季動畫總覽（`pages/archive.vue`）**：切換年份（1990～今年）、季度、排序（人氣／評分／趨勢），支援「載入更多」。
+- **歷年／每季動畫總覽（`pages/archive.vue`）**：切換年份（1990～今年）、季度、排序（人氣／評分／趨勢），捲到底部時自動載入下一頁（排行榜也是），載入失敗時停下來並顯示重試按鈕。
 - **人氣排行榜（`pages/ranking.vue`）**：用 Bootstrap `nav-tabs` 切換「本季人氣榜」「歷年總人氣榜」「歷年高評分榜」，排序與顯示方式依 4.1.1 節。
 - **動畫詳情頁（`pages/anime/[id].vue`）**：雙站評分並列（依 4.1.1 節標示來源）、標題／簡介（標題優先順序：**後台人工覆蓋 ＞ `bangumi-data` 繁中 ＞ Bangumi 簡轉繁 ＞ AniList 預設**；簡介則為**後台人工覆蓋 ＞ Bangumi 簡轉繁 ＞ AniList 預設**）與正版導流按鈕（含下架倒數徽章）。
 - **列表頁的中文標題**：首頁、總覽與排行的卡片只查本地資料庫（後台覆蓋 ＞ `bangumi-data` 繁中 ＞ `bangumi-data` 簡中轉繁），查不到就顯示日文原名。**禁止為了列表逐部呼叫 Bangumi API**，否則會很慢又容易被限流。
@@ -306,7 +307,7 @@ anime-tw-guide/
 | 其他（尚未確認） | 「平台資料整理中」 |
 
 - 若有僅限港澳的連結，前台仍照常顯示並標示地區，不受上表台灣狀態影響。
-- **檢查範圍**：分「單一季度」（預設本季，人氣前 50 部，可載入更多）與「歷年人氣前 100 部」兩個分頁，不檢查全部歷年動畫，避免清單過長與 AniList 限流。
+- **檢查範圍**：分「單一季度」（預設本季）與「歷年人氣前 100 部」兩個分頁，每頁檢查 50 部，用「上一頁／下一頁」切換，頁碼放在網址，不檢查全部歷年動畫，避免清單過長與 AniList 限流。
 - **畫面**：依人氣排序，可用問題標籤篩選；每列有「編輯」（前往 `/admin/anime` 並帶入該動畫）與「確認台灣無正版」按鈕，上方顯示進度，例如「已完成 22／50」。
 - **協助查證**：每列提供各平台的站內搜尋連結（用 `search_url_template` 產生），點開就能查有沒有這部。
 - **程式的限制**：程式只能判斷「我們的資料庫缺什麼」，無法自動得知平台實際上有沒有上架，也無法發現已填寫但內容錯誤的資料，最後仍由站長確認。
@@ -612,7 +613,7 @@ CREATE TABLE IF NOT EXISTS api_cache (
 | `PUT /api/admin/links/:linkId` | 修改既有連結（ID、地區、上架狀態、`expire_at`、`expire_note`） | 需 Token |
 | `DELETE /api/admin/links/:linkId` | 刪除一筆平台連結 | 需 Token |
 | `GET/POST /api/admin/platforms`、`PUT /api/admin/platforms/:id` | 查詢、新增或修改平台字典、URL 拼接範本與下架公告來源連結 | 需 Token |
-| `GET /api/admin/csv/:type` | 下載 CSV 報表（`type` 為 `anime` 或 `links`，可帶入待補清單的篩選條件） | 需 Token |
+| `GET /api/admin/csv/:type` | 下載 CSV 報表（`type` 為 `anime` 或 `links`，可帶入待補清單的篩選條件；`page` 是起始頁、`pages` 是頁數，每頁 50 部） | 需 Token |
 | `POST /api/admin/csv/:type/preview` | 上傳 CSV，回傳逐列錯誤與差異預覽，不寫入資料 | 需 Token |
 | `POST /api/admin/csv/:type/import` | 重新檢查並批次套用 CSV，任何一列有錯就全部不寫入 | 需 Token |
 | `GET /api/admin/export` | 匯出所有人工資料與平台規則為 JSON 檔（備份用） | 需 Token |

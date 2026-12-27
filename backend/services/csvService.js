@@ -192,14 +192,16 @@ function toLinkRecord(link) {
 // ---------- 匯出 ----------
 
 /** 依照選擇的範圍，取得要匯出的動畫編號。 */
-async function findExportIds({ scope, pages, issue, ...season }) {
+async function findExportIds({ scope, page: firstPage, pages, issue, ...season }) {
   let anilistIds = []
 
   if (scope === 'maintained') {
     anilistIds = getMaintainedAnime().map((anime) => anime.anilistId)
   } else {
-    const lastPage = scope === 'popular' ? Math.min(pages, MAX_POPULAR_PAGE) : pages
-    for (let page = 1; page <= lastPage; page += 1) {
+    const requestedLastPage = firstPage + pages - 1
+    const lastPage =
+      scope === 'popular' ? Math.min(requestedLastPage, MAX_POPULAR_PAGE) : requestedLastPage
+    for (let page = firstPage; page <= lastPage; page += 1) {
       const result = await getAnimeInScope({ scope, page, ...season })
       anilistIds.push(...result.anilistIds)
       if (!result.hasNextPage) {

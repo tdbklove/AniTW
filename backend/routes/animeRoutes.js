@@ -34,7 +34,7 @@ export const animeRoutes = express.Router()
 
 /** 把 AniList 的一頁資料轉成前端格式。 */
 function formatPage({ media, hasNextPage }, page) {
-  return { items: media.map(formatAnimeCard), page, hasNextPage }
+  return { items: media.map(formatAnimeCard), page, hasNextPage: hasNextPage && page < MAX_PAGE }
 }
 
 /** 檢查頁碼，沒有填寫時為第 1 頁。 */

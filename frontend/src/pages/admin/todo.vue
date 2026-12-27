@@ -1,13 +1,13 @@
 <script setup>
 // 待補清單，網址是 /admin/todo。程式自動找出缺資料的動畫，補完後問題會自動消失。
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ActionMessage from '../../components/ActionMessage.vue'
 import AnimeSummary from '../../components/AnimeSummary.vue'
 import ErrorMessage from '../../components/ErrorMessage.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { useAdminAction } from '../../composables/useAdminAction.js'
-import { usePagedAnime } from '../../composables/usePagedAnime.js'
+import { useApiData } from '../../composables/useApiData.js'
 import { useRouteWatch } from '../../composables/useRouteWatch.js'
 import { adminApi, downloadCsv } from '../../services/adminApi.js'
 import { issueLabels } from '../../utils/adminHelper.js'
@@ -17,26 +17,30 @@ const route = useRoute()
 const router = useRouter()
 const currentSeason = getCurrentSeason()
 const yearOptions = getYearOptions()
+// 後端每頁檢查 50 部，這裡用來顯示目前是第幾名到第幾名。
+const PAGE_SIZE = 50
 
-// 條件放在網址，從編輯頁按「上一頁」回來時才能保留。
+// 條件與頁碼放在網址，從編輯頁按「上一頁」回來時才能保留。
 const filters = computed(() => ({
   scope: route.query.scope === 'popular' ? 'popular' : 'season',
   year: Number(route.query.year) || currentSeason.year,
   season: String(route.query.season ?? currentSeason.season),
+  page: Number(route.query.page) || 1,
 }))
 const activeIssue = computed(() => String(route.query.issue ?? ''))
-const checkedCount = ref(0)
 
-const { items, hasNextPage, isLoading, errorMessage, reload, loadMore } = usePagedAnime(
-  async (page) => {
-    // 歷年人氣不需要年份與季度。
-    const query = filters.value.scope === 'season' ? filters.value : { scope: 'popular' }
-    const result = await adminApi.get('/todo', { ...query, page })
-    // 重新載入第 1 頁時從頭計算，載入更多時則累加。
-    checkedCount.value = result.checkedCount + (page === 1 ? 0 : checkedCount.value)
-    return result
-  },
+/** 目前的範圍與頁碼，查詢清單與下載 CSV 共用。歷年人氣不需要年份與季度。 */
+function getScopeQuery() {
+  const { scope, page } = filters.value
+  return scope === 'season' ? filters.value : { scope, page }
+}
+
+const { data, isLoading, errorMessage, load } = useApiData(() =>
+  adminApi.get('/todo', getScopeQuery()),
 )
+const items = computed(() => data.value?.items ?? [])
+const checkedCount = computed(() => data.value?.checkedCount ?? 0)
+const firstRank = computed(() => (filters.value.page - 1) * PAGE_SIZE + 1)
 const action = useAdminAction()
 
 const shownItems = computed(() =>
@@ -50,6 +54,7 @@ function countIssue(issue) {
   return items.value.filter((item) => item.issues.includes(issue)).length
 }
 
+/** 更新網址。換年份或季度時要一起把 page 設成 undefined，才會從第 1 頁開始。 */
 function updateQuery(changes) {
   router.push({ query: { ...route.query, ...changes } })
 }
@@ -64,25 +69,23 @@ async function confirmNoPlatform(item) {
     item.issues = item.issues.filter(
       (issue) => !['missing_platform', 'needs_recheck'].includes(issue),
     )
-    items.value = items.value.filter((other) => other.issues.length > 0)
+    data.value.items = items.value.filter((other) => other.issues.length > 0)
   }
 }
 
-/** 下載目前看到的範圍與問題，填完可以到 CSV 頁面上傳。 */
+/** 下載目前這一頁符合篩選的動畫，填完可以到 CSV 頁面上傳。 */
 function download(type) {
   action.run(
     () =>
       downloadCsv(type, {
-        ...(filters.value.scope === 'season' ? filters.value : { scope: 'popular' }),
-        // 每頁檢查 50 部，換算目前已經載入幾頁。
-        pages: Math.ceil(checkedCount.value / 50),
+        ...getScopeQuery(),
         issue: activeIssue.value || 'any',
       }),
     '已下載 CSV，填完後到「CSV 批次修改」上傳',
   )
 }
 
-useRouteWatch(() => JSON.stringify(filters.value), reload)
+useRouteWatch(() => JSON.stringify(filters.value), load)
 </script>
 
 <template>
@@ -117,7 +120,7 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
           id="todo-year"
           class="form-select"
           :value="filters.year"
-          @change="updateQuery({ year: $event.target.value })"
+          @change="updateQuery({ year: $event.target.value, page: undefined })"
         >
           <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
         </select>
@@ -128,7 +131,7 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
           id="todo-season"
           class="form-select"
           :value="filters.season"
-          @change="updateQuery({ season: $event.target.value })"
+          @change="updateQuery({ season: $event.target.value, page: undefined })"
         >
           <option v-for="option in seasonOptions" :key="option.value" :value="option.value">
             {{ option.label }}（{{ option.months }}）
@@ -152,10 +155,11 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
     </div>
   </div>
 
-  <p v-if="checkedCount > 0" role="status">
-    已完成 {{ checkedCount - items.length }}／{{ checkedCount }} 部，依人氣排序。
+  <p v-if="!isLoading && checkedCount > 0" role="status">
+    人氣第 {{ firstRank }}–{{ firstRank + checkedCount - 1 }} 名，已完成
+    {{ checkedCount - items.length }}／{{ checkedCount }} 部。
   </p>
-  <div v-if="shownItems.length > 0" class="d-flex flex-wrap gap-2 mb-3">
+  <div v-if="!isLoading && shownItems.length > 0" class="d-flex flex-wrap gap-2 mb-3">
     <button
       class="btn btn-outline-primary btn-sm"
       type="button"
@@ -175,7 +179,9 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
   </div>
   <ActionMessage :success="action.successMessage.value" :error="action.errorMessage.value" />
 
-  <table v-if="shownItems.length > 0" class="table stack-table align-middle">
+  <LoadingSpinner v-if="isLoading" />
+  <ErrorMessage v-else-if="errorMessage" :message="errorMessage" @retry="load" />
+  <table v-else-if="shownItems.length > 0" class="table stack-table align-middle">
     <thead>
       <tr>
         <th scope="col">動畫</th>
@@ -230,15 +236,33 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
       </tr>
     </tbody>
   </table>
-  <p v-else-if="!isLoading && !errorMessage" class="alert alert-success">
-    {{ activeIssue ? '目前載入的動畫沒有這個問題。' : '這個範圍的資料都補齊了。' }}
+  <p v-else-if="checkedCount === 0" class="alert alert-light border">這一頁沒有動畫。</p>
+  <p v-else class="alert alert-success">
+    {{ activeIssue ? '這一頁的動畫沒有這個問題。' : '這一頁的資料都補齊了。' }}
   </p>
 
-  <LoadingSpinner v-if="isLoading" />
-  <ErrorMessage v-else-if="errorMessage" :message="errorMessage" @retry="loadMore" />
-  <div v-else-if="hasNextPage" class="text-center">
-    <button class="btn btn-outline-primary px-5" type="button" @click="loadMore">
-      再檢查 50 部
+  <!-- AniList 不提供準確的總頁數，所以只顯示上一頁與下一頁 -->
+  <nav
+    v-if="!isLoading && (filters.page > 1 || data?.hasNextPage)"
+    class="d-flex justify-content-center align-items-center gap-3 mt-4"
+    aria-label="待補清單分頁"
+  >
+    <button
+      class="btn btn-outline-primary"
+      type="button"
+      :disabled="filters.page <= 1"
+      @click="updateQuery({ page: filters.page - 1 })"
+    >
+      上一頁
     </button>
-  </div>
+    <span>第 {{ filters.page }} 頁</span>
+    <button
+      class="btn btn-outline-primary"
+      type="button"
+      :disabled="!data?.hasNextPage"
+      @click="updateQuery({ page: filters.page + 1 })"
+    >
+      下一頁
+    </button>
+  </nav>
 </template>

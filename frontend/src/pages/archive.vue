@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AnimeGrid from '../components/AnimeGrid.vue'
 import ErrorMessage from '../components/ErrorMessage.vue'
+import InfiniteScroll from '../components/InfiniteScroll.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import SeasonSelector from '../components/SeasonSelector.vue'
 import { usePagedAnime } from '../composables/usePagedAnime.js'
@@ -51,7 +52,5 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
 
   <LoadingSpinner v-if="isLoading" />
   <ErrorMessage v-else-if="errorMessage" class="mt-4" :message="errorMessage" @retry="loadMore" />
-  <div v-else-if="hasNextPage" class="text-center mt-4">
-    <button class="btn btn-outline-primary px-5" type="button" @click="loadMore">載入更多</button>
-  </div>
+  <InfiniteScroll v-else-if="hasNextPage" @load="loadMore" />
 </template>

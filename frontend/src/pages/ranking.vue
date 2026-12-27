@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import ErrorMessage from '../components/ErrorMessage.vue'
+import InfiniteScroll from '../components/InfiniteScroll.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { usePagedAnime } from '../composables/usePagedAnime.js'
 import { usePageTitle } from '../composables/usePageTitle.js'
@@ -90,9 +91,7 @@ useRouteWatch(() => activeType.value.value, reload)
 
   <LoadingSpinner v-if="isLoading" />
   <ErrorMessage v-else-if="errorMessage" class="mt-4" :message="errorMessage" @retry="loadMore" />
-  <div v-else-if="hasNextPage" class="text-center mt-4">
-    <button class="btn btn-outline-primary px-5" type="button" @click="loadMore">載入更多</button>
-  </div>
+  <InfiniteScroll v-else-if="hasNextPage" @load="loadMore" />
 </template>
 
 <style scoped>

@@ -219,7 +219,8 @@ adminRoutes.get('/csv/:type', async (request, response) => {
   const { query } = request
   const csvText = await exportCsv(type, {
     ...parseScope(query, ['season', 'popular', 'maintained']),
-    // 每頁 50 部，依人氣排序
+    // 每頁 50 部，依人氣排序：page 是從第幾頁開始，pages 是總共幾頁
+    page: parseInteger(query.page, { label: '頁碼', min: 1, max: 20, defaultValue: 1 }),
     pages: parseInteger(query.pages, { label: '頁數', min: 1, max: 20, defaultValue: 1 }),
     // any 代表有任何一種問題就列出；all 代表不篩選
     issue: parseChoice(query.issue, {

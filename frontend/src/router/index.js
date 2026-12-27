@@ -10,7 +10,8 @@ export const router = createRouter({
   routes,
   // 換頁時回到頂端；按瀏覽器「上一頁」時則回到原本的捲動位置。
   scrollBehavior(to, from, savedPosition) {
-    return savedPosition || { top: 0 }
+    // Bootstrap 預設用動畫慢慢捲動；換頁時要直接到定位，長清單才不會從頂端一路滑下去。
+    return { ...(savedPosition ?? { top: 0 }), behavior: 'instant' }
   },
 })
 
