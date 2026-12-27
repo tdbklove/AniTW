@@ -3,7 +3,7 @@
 export const issueLabels = {
   missing_title: '缺繁中標題',
   missing_platform: '缺台灣平台',
-  region_unconfirmed: '地區待確認',
+  tw_unconfirmed: '台灣待確認',
   link_expired: '連結已過期',
   needs_recheck: '需要複查',
 }
@@ -13,7 +13,7 @@ export const reportTypeLabels = {
   removed: '平台已下架',
   wrong_id: '平台 ID 有誤',
   missing_platform: '有平台沒列出',
-  region: '觀看地區有誤',
+  tw_unavailable: '台灣無法觀看',
   info: '作品資料有誤',
 }
 

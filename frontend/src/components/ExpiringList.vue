@@ -2,7 +2,6 @@
 // 下架清單，首頁與下架倒數專區共用。
 import CoverImage from './CoverImage.vue'
 import ExpiringBadge from './ExpiringBadge.vue'
-import RegionMarks from './RegionMarks.vue'
 import { formatTaiwanTime } from '../utils/textHelper.js'
 
 defineProps({
@@ -30,10 +29,7 @@ defineProps({
               {{ item.title }}
             </RouterLink>
           </h3>
-          <div class="d-flex flex-wrap align-items-center gap-2 small">
-            <span>{{ item.link.platformName }}</span>
-            <RegionMarks :regions="item.link.regions" />
-          </div>
+          <p class="small mb-0">{{ item.link.platformName }}</p>
           <p v-if="item.link.expireNote" class="small text-body-secondary mt-1 mb-0">
             {{ item.link.expireNote }}
           </p>

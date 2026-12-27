@@ -25,7 +25,7 @@ import { saveReport } from '../services/reportService.js'
 import { createHttpError } from '../utils/httpError.js'
 import { htmlToText } from '../utils/textCleaner.js'
 import { getCurrentSeason } from '../utils/timeHelper.js'
-import { parseChoice, parseInteger, REGION_CODES } from '../utils/validators.js'
+import { parseChoice, parseInteger } from '../utils/validators.js'
 
 const MAX_PAGE = 100
 const MAX_ID = 999_999_999
@@ -105,17 +105,13 @@ animeRoutes.get('/anime/search', async (request, response) => {
   response.json({ keyword, items: mediaList.map(formatAnimeCard) })
 })
 
-// 下架倒數：?platformId=1&region=TW，兩個條件都可以不填
+// 下架倒數：?platformId=1，不填代表全部平台
 animeRoutes.get('/anime/expiring', async (request, response) => {
   const filters = {
     platformId:
       request.query.platformId === undefined
         ? null
         : parseInteger(request.query.platformId, { label: '平台', min: 1, max: MAX_ID }),
-    region:
-      request.query.region === undefined
-        ? null
-        : parseChoice(request.query.region, { label: '地區', allowed: REGION_CODES }),
   }
 
   let items = getExpiringList(filters)

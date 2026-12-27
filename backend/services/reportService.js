@@ -3,7 +3,7 @@
 
 import { db } from '../db/database.js'
 import { createHttpError } from '../utils/httpError.js'
-import { isValidExternalId, parseChoice, REGION_CODES } from '../utils/validators.js'
+import { isValidExternalId, parseChoice } from '../utils/validators.js'
 import { chooseTitle, getLocalAnime } from './animeData.js'
 
 const MAX_OPEN_REPORTS_PER_GROUP = 20
@@ -15,7 +15,7 @@ const allowedFieldsByType = {
   removed: ['platformId'],
   wrong_id: ['platformId', 'suggestedExternalId'],
   missing_platform: ['platformId'],
-  region: ['platformId', 'suggestedRegions'],
+  tw_unavailable: ['platformId'],
   info: ['infoField'],
 }
 
@@ -28,23 +28,11 @@ const countOpenReports = db.prepare(`
 `)
 const insertReport = db.prepare(`
   INSERT INTO anime_reports (
-    anilist_id, platform_id, report_type, suggested_external_id,
-    suggested_region_tw, suggested_region_hk, suggested_region_mo, info_field
+    anilist_id, platform_id, report_type, suggested_external_id, info_field
   ) VALUES (
-    @anilistId, @platformId, @reportType, @suggestedExternalId,
-    @regionTw, @regionHk, @regionMo, @infoField
+    @anilistId, @platformId, @reportType, @suggestedExternalId, @infoField
   )
 `)
-
-/** 檢查地區是否為不重複、至少一個的地區代碼。 */
-function isValidRegionList(regions) {
-  return (
-    Array.isArray(regions) &&
-    regions.length > 0 &&
-    new Set(regions).size === regions.length &&
-    regions.every((region) => REGION_CODES.includes(region))
-  )
-}
 
 /**
  * 檢查並儲存一筆回報。
@@ -89,9 +77,6 @@ export function saveReport(anilistId, body) {
   if (reportType === 'wrong_id' && !isValidExternalId(body.suggestedExternalId)) {
     throw createHttpError(400, '正確 ID 只能輸入英文、數字、- 和 _，最多 64 字')
   }
-  if (reportType === 'region' && !isValidRegionList(body.suggestedRegions)) {
-    throw createHttpError(400, '請至少選擇一個正確地區')
-  }
   if (reportType === 'info' && !infoFields.includes(body.infoField)) {
     throw createHttpError(400, '請選擇有誤的資料')
   }
@@ -104,18 +89,11 @@ export function saveReport(anilistId, body) {
     return
   }
 
-  // 只有 region 類型才存地區，其他類型保持空值。
-  const getRegionValue = (region) =>
-    reportType === 'region' ? Number(body.suggestedRegions.includes(region)) : null
-
   insertReport.run({
     anilistId,
     platformId,
     reportType,
     suggestedExternalId: body.suggestedExternalId ?? null,
-    regionTw: getRegionValue('TW'),
-    regionHk: getRegionValue('HK'),
-    regionMo: getRegionValue('MO'),
     infoField: body.infoField ?? null,
   })
 }
@@ -142,15 +120,6 @@ function getSuggestedValue(report) {
   }
   if (report.report_type === 'info') {
     return report.info_field
-  }
-  if (report.report_type === 'region') {
-    return [
-      report.suggested_region_tw && 'TW',
-      report.suggested_region_hk && 'HK',
-      report.suggested_region_mo && 'MO',
-    ]
-      .filter(Boolean)
-      .join(',')
   }
   return null
 }

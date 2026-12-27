@@ -59,6 +59,32 @@ function updateQuery(changes) {
   router.push({ query: { ...route.query, ...changes } })
 }
 
+/**
+ * 記錄待確認的連結台灣能不能看。可以看就顯示在前台，不能看就關閉連結。
+ * @param {object} item 動畫
+ * @param {object} link 待確認的連結
+ * @param {boolean} canWatch 台灣能不能看
+ */
+async function confirmLink(item, link, canWatch) {
+  await action.run(
+    async () => {
+      await adminApi.put(
+        `/links/${link.id}`,
+        canWatch ? { isTwConfirmed: true } : { isAvailable: false },
+      )
+      // 在背景更新這一頁，不顯示載入動畫，畫面才不會跳回最上面。
+      const query = getScopeQuery()
+      const latest = await adminApi.get('/todo', query)
+      if (JSON.stringify(query) === JSON.stringify(getScopeQuery())) {
+        data.value = latest
+      }
+    },
+    canWatch
+      ? `「${item.title}」的 ${link.platformName} 已顯示在前台`
+      : `已記錄「${item.title}」的 ${link.platformName} 台灣不能看`,
+  )
+}
+
 async function confirmNoPlatform(item) {
   const isSuccess = await action.run(
     () => adminApi.put(`/anime/${item.anilistId}/streaming-status`, { noTwPlatform: true }),
@@ -199,6 +225,33 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
           </span>
         </td>
         <td data-label="查證">
+          <div v-for="link in item.unconfirmedLinks" :key="link.id" class="mb-2">
+            <a
+              class="d-inline-block py-1"
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >打開 {{ link.platformName }}</a
+            >
+            <div class="d-flex gap-2">
+              <button
+                class="btn btn-sm btn-outline-success text-nowrap"
+                type="button"
+                :disabled="action.isSaving.value"
+                @click="confirmLink(item, link, true)"
+              >
+                台灣可看
+              </button>
+              <button
+                class="btn btn-sm btn-outline-danger text-nowrap"
+                type="button"
+                :disabled="action.isSaving.value"
+                @click="confirmLink(item, link, false)"
+              >
+                台灣不能看
+              </button>
+            </div>
+          </div>
           <details>
             <summary class="py-2 text-nowrap">到各平台搜尋</summary>
             <a
@@ -215,7 +268,7 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
         <td>
           <div class="d-flex flex-wrap gap-2">
             <RouterLink
-              class="btn btn-sm btn-primary"
+              class="btn btn-sm btn-primary text-nowrap"
               :to="{ path: '/admin/anime', query: { id: item.anilistId } }"
             >
               編輯

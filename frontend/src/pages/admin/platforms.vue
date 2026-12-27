@@ -8,7 +8,6 @@ import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { useAdminAction } from '../../composables/useAdminAction.js'
 import { useApiData } from '../../composables/useApiData.js'
 import { adminApi } from '../../services/adminApi.js'
-import { regionLabels } from '../../utils/textHelper.js'
 import { buildWatchUrl } from '../../utils/urlHelper.js'
 
 const colorOptions = {
@@ -50,7 +49,6 @@ function startEditing(platform) {
     name: platform?.name ?? '',
     shortCode: platform?.shortCode ?? '',
     color: platform?.color ?? 'primary',
-    defaultRegions: [...(platform?.defaultRegions ?? [])],
     watchUrlTemplate: platform?.watchUrlTemplate ?? '',
     idHint: platform?.idHint ?? '',
     searchUrlTemplate: platform?.searchUrlTemplate ?? '',
@@ -226,19 +224,6 @@ onMounted(load)
       />
       <div class="form-text">數字越小越前面。</div>
     </div>
-    <fieldset class="col-12 col-md-6">
-      <legend class="form-label fs-6">常見地區（新增連結時預先勾選）</legend>
-      <div v-for="(label, code) in regionLabels" :key="code" class="form-check form-check-inline">
-        <input
-          :id="`platform-region-${code}`"
-          v-model="form.defaultRegions"
-          class="form-check-input"
-          type="checkbox"
-          :value="code"
-        />
-        <label class="form-check-label py-2" :for="`platform-region-${code}`">{{ label }}</label>
-      </div>
-    </fieldset>
 
     <div class="col-12">
       <div class="form-check form-switch">

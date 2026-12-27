@@ -4,7 +4,6 @@
 // 這裡的檢查只是讓訪客立刻知道哪裡填錯，真正的防線在後端 reportService.js。
 import { computed, reactive, ref } from 'vue'
 import { getJson, postJson } from '../services/apiClient.js'
-import { regionLabels } from '../utils/textHelper.js'
 
 const props = defineProps({
   anilistId: { type: Number, required: true },
@@ -17,7 +16,7 @@ const reportTypes = [
   { value: 'link_broken', label: '連結打不開或連錯作品', needsLinkedPlatform: true },
   { value: 'removed', label: '平台已下架', needsLinkedPlatform: true },
   { value: 'wrong_id', label: '平台 ID 有誤', needsLinkedPlatform: true },
-  { value: 'region', label: '觀看地區有誤', needsLinkedPlatform: true },
+  { value: 'tw_unavailable', label: '台灣無法觀看', needsLinkedPlatform: true },
   { value: 'missing_platform', label: '有平台沒列出' },
   { value: 'info', label: '作品資料有誤' },
 ]
@@ -42,7 +41,6 @@ const emptyForm = {
   reportType: '',
   platformId: '',
   suggestedExternalId: '',
-  suggestedRegions: [],
   infoField: '',
   // 真人看不到這個欄位，有內容就代表是機器人。
   website: '',
@@ -76,7 +74,6 @@ const canSubmit = computed(() => {
   if (isSending.value || !form.reportType) return false
   if (needsPlatform.value && !form.platformId) return false
   if (form.reportType === 'wrong_id') return isIdValid.value
-  if (form.reportType === 'region') return form.suggestedRegions.length > 0
   if (form.reportType === 'info') return form.infoField !== ''
   return true
 })
@@ -87,7 +84,6 @@ const canSubmit = computed(() => {
  */
 async function open(platformId = null) {
   Object.assign(form, emptyForm, {
-    suggestedRegions: [],
     platformId: platformId ?? '',
     reportType: platformId ? 'link_broken' : '',
   })
@@ -118,7 +114,6 @@ function buildRequestBody() {
   const body = { reportType: form.reportType }
   if (needsPlatform.value) body.platformId = form.platformId
   if (form.reportType === 'wrong_id') body.suggestedExternalId = form.suggestedExternalId
-  if (form.reportType === 'region') body.suggestedRegions = form.suggestedRegions
   if (form.reportType === 'info') body.infoField = form.infoField
   if (form.website) body.website = form.website
   return body
@@ -215,20 +210,6 @@ defineExpose({ open })
           </div>
         </div>
 
-        <fieldset v-if="form.reportType === 'region'" class="mb-3">
-          <legend class="form-label fs-6">實際可以觀看的地區</legend>
-          <div v-for="(label, code) in regionLabels" :key="code" class="form-check report-check">
-            <input
-              :id="`report-region-${code}`"
-              v-model="form.suggestedRegions"
-              class="form-check-input"
-              type="checkbox"
-              :value="code"
-            />
-            <label class="form-check-label" :for="`report-region-${code}`">{{ label }}</label>
-          </div>
-        </fieldset>
-
         <div v-if="form.reportType === 'info'" class="mb-3">
           <label class="form-label" for="report-info">哪一項有誤？</label>
           <select id="report-info" v-model="form.infoField" class="form-select">
@@ -296,23 +277,6 @@ defineExpose({ open })
   --bs-modal-footer-border-width: 1px;
   --bs-modal-footer-border-color: #ddd4e6;
   --bs-modal-title-line-height: 1.5;
-}
-
-/* 整列都可以點，手機上比較容易按到。 */
-.report-check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-}
-
-.report-check .form-check-input {
-  margin-top: 0;
-}
-
-.report-check .form-check-label {
-  flex-grow: 1;
-  padding: 0.5rem 0;
 }
 
 .report-trap {

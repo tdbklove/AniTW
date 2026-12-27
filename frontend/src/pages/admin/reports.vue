@@ -12,7 +12,7 @@ import { useApiData } from '../../composables/useApiData.js'
 import { useRouteWatch } from '../../composables/useRouteWatch.js'
 import { adminApi } from '../../services/adminApi.js'
 import { infoFieldLabels, reportTypeLabels } from '../../utils/adminHelper.js'
-import { formatTaiwanTime, regionLabels } from '../../utils/textHelper.js'
+import { formatTaiwanTime } from '../../utils/textHelper.js'
 
 const statusOptions = [
   { value: 'open', label: '未處理' },
@@ -35,18 +35,9 @@ function getCountLabel(group) {
   return activeStatus.value === 'open' && count >= 20 ? '20+' : count
 }
 
-/** 把建議內容轉成中文，例如 TW,HK 變成「台灣、香港」。 */
+/** 把建議內容轉成中文，例如 title 變成「標題」；建議的 ID 則直接顯示。 */
 function getSuggestionLabel(group, value) {
-  if (group.reportType === 'info') {
-    return infoFieldLabels[value]
-  }
-  if (group.reportType === 'region') {
-    return value
-      .split(',')
-      .map((code) => regionLabels[code])
-      .join('、')
-  }
-  return value
+  return group.reportType === 'info' ? infoFieldLabels[value] : value
 }
 
 /** 前往編輯頁的網址；有建議 ID 時一起帶過去。 */

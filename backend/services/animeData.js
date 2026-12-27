@@ -30,11 +30,13 @@ const linkColumns = `
   platforms.search_url_template
 `
 
-const findAvailableLinks = db.prepare(`
+// isTwConfirmed 是 1 時找「確認台灣可看」的連結，是 0 時找「待確認」的連結。
+const findActiveLinks = db.prepare(`
   SELECT ${linkColumns}
   FROM anime_streaming_links AS links
   JOIN platforms ON platforms.id = links.platform_id
   WHERE links.anilist_id = @anilistId
+    AND links.is_tw_confirmed = @isTwConfirmed
     AND links.is_available = 1
     AND platforms.is_active = 1
     AND (links.expire_at IS NULL OR links.expire_at > @now)
@@ -46,16 +48,11 @@ const findExpiringLinks = db.prepare(`
   SELECT ${linkColumns}
   FROM anime_streaming_links AS links
   JOIN platforms ON platforms.id = links.platform_id
-  WHERE links.is_available = 1
+  WHERE links.is_tw_confirmed = 1
+    AND links.is_available = 1
     AND platforms.is_active = 1
     AND links.expire_at > @oldestExpireAt
     AND (@platformId IS NULL OR links.platform_id = @platformId)
-    AND (
-      @region IS NULL
-      OR (@region = 'TW' AND links.region_tw = 1)
-      OR (@region = 'HK' AND links.region_hk = 1)
-      OR (@region = 'MO' AND links.region_mo = 1)
-    )
   ORDER BY links.expire_at, links.id
 `)
 
@@ -109,15 +106,6 @@ export function chooseTitle(localAnime, extraChineseTitle = null) {
   )
 }
 
-/** 把資料庫的三個地區欄位，轉成前端比較好用的陣列，例如 ['TW', 'HK']。 */
-export function getRegions(link) {
-  const regions = []
-  if (link.region_tw) regions.push('TW')
-  if (link.region_hk) regions.push('HK')
-  if (link.region_mo) regions.push('MO')
-  return regions
-}
-
 /** 把資料庫的平台連結轉成前端格式。 */
 function formatLink(link, animeTitle) {
   return {
@@ -135,8 +123,6 @@ function formatLink(link, animeTitle) {
     }),
     // 沒有 ID 也沒有指定網址時，連結只會到平台的搜尋頁，前端要用不同文字說明。
     isSearchLink: !link.custom_url && !link.external_id,
-    // 空陣列代表地區待確認。
-    regions: getRegions(link),
     accessType: link.access_type,
     note: link.note,
     expireAt: link.expire_at,
@@ -144,23 +130,31 @@ function formatLink(link, animeTitle) {
   }
 }
 
-/** 取得一部動畫目前可用的平台連結。 */
-export function getAvailableLinks(anilistId, animeTitle) {
-  return findAvailableLinks
-    .all({ anilistId, now: toTaiwanTimeText(new Date()) })
+/** 取得一部動畫上架中、尚未過期的連結。 */
+function getActiveLinks(anilistId, animeTitle, isTwConfirmed) {
+  return findActiveLinks
+    .all({ anilistId, isTwConfirmed, now: toTaiwanTimeText(new Date()) })
     .map((link) => formatLink(link, animeTitle))
+}
+
+/** 取得前台可以顯示的連結，只包含已經確認台灣可看的。 */
+export function getAvailableLinks(anilistId, animeTitle) {
+  return getActiveLinks(anilistId, animeTitle, 1)
+}
+
+/** 取得還沒確認台灣能不能看的連結，只給後台使用。 */
+export function getUnconfirmedLinks(anilistId, animeTitle) {
+  return getActiveLinks(anilistId, animeTitle, 0)
 }
 
 /**
  * 判斷台灣的平台狀態，前端依此顯示不同文字。
- * @returns {string} available / region_unconfirmed / none_confirmed / unknown
+ * @param {object[]} links getAvailableLinks 的結果
+ * @returns {string} available（可以看）/ none_confirmed（確認沒有）/ unknown（整理中）
  */
 export function getStreamingStatus(localAnime, links) {
-  if (links.some((link) => link.regions.includes('TW'))) {
+  if (links.length > 0) {
     return 'available'
-  }
-  if (links.some((link) => link.regions.length === 0)) {
-    return 'region_unconfirmed'
   }
   return localAnime?.no_tw_platform_confirmed_at ? 'none_confirmed' : 'unknown'
 }
@@ -217,13 +211,12 @@ export function findLocalAnimeIds(keyword) {
  * 取得下架倒數清單，依到期時間由近到遠排序。剛過期一天內的也會列出。
  * @param {object} filters
  * @param {number|null} filters.platformId 只看某個平台
- * @param {string|null} filters.region 只看某個地區
  * @returns {object[]}
  */
-export function getExpiringList({ platformId, region }) {
+export function getExpiringList({ platformId }) {
   const oldestExpireAt = toTaiwanTimeText(new Date(Date.now() - DAY_MS))
 
-  return findExpiringLinks.all({ platformId, region, oldestExpireAt }).map((link) => {
+  return findExpiringLinks.all({ platformId, oldestExpireAt }).map((link) => {
     const localAnime = getLocalAnime(link.anilist_id)
     const title = chooseTitle(localAnime)
 

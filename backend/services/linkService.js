@@ -7,11 +7,10 @@ import {
   isValidExternalId,
   parseBoolean,
   parseExpireAt,
-  parseRegions,
   parseText,
   parseUrl,
 } from '../utils/validators.js'
-import { chooseTitle, getLocalAnime, getRegions } from './animeData.js'
+import { chooseTitle, getLocalAnime } from './animeData.js'
 
 const accessTypes = ['免費', '免費含廣告', '會員搶先', '訂閱', '單集購買']
 
@@ -55,18 +54,17 @@ const findPlatform = db.prepare('SELECT 1 FROM platforms WHERE id = ?')
 // 站長編輯過的連結一律標記為 manual，之後重新匯入就不會蓋掉。
 const insertLink = db.prepare(`
   INSERT INTO anime_streaming_links (
-    anilist_id, platform_id, external_id, custom_url, region_tw, region_hk, region_mo,
+    anilist_id, platform_id, external_id, custom_url, is_tw_confirmed,
     access_type, note, expire_at, expire_note, is_available, verified_at, source
   ) VALUES (
-    @anilistId, @platformId, @externalId, @customUrl, @regionTw, @regionHk, @regionMo,
+    @anilistId, @platformId, @externalId, @customUrl, @isTwConfirmed,
     @accessType, @note, @expireAt, @expireNote, @isAvailable, @verifiedAt, 'manual'
   )
 `)
 const updateLinkRow = db.prepare(`
   UPDATE anime_streaming_links SET
     platform_id = @platformId, external_id = @externalId, custom_url = @customUrl,
-    region_tw = @regionTw, region_hk = @regionHk, region_mo = @regionMo,
-    access_type = @accessType, note = @note,
+    is_tw_confirmed = @isTwConfirmed, access_type = @accessType, note = @note,
     expire_at = @expireAt, expire_note = @expireNote,
     is_available = @isAvailable, verified_at = @verifiedAt,
     source = 'manual', row_version = row_version + 1
@@ -83,7 +81,7 @@ function formatAdminLink(link) {
     platformName: link.platform_name,
     externalId: link.external_id,
     customUrl: link.custom_url,
-    regions: getRegions(link),
+    isTwConfirmed: link.is_tw_confirmed === 1,
     accessType: link.access_type,
     note: link.note,
     expireAt: link.expire_at,
@@ -127,14 +125,11 @@ function validateLink(link) {
     throw createHttpError(400, '請選擇平台')
   }
 
-  const regions = parseRegions(link.regions)
   return {
     platformId: link.platformId,
     externalId: linkFieldParsers.externalId(link.externalId),
     customUrl: linkFieldParsers.customUrl(link.customUrl),
-    regionTw: Number(regions.includes('TW')),
-    regionHk: Number(regions.includes('HK')),
-    regionMo: Number(regions.includes('MO')),
+    isTwConfirmed: Number(parseBoolean(link.isTwConfirmed, '已確認台灣可看')),
     accessType: linkFieldParsers.accessType(link.accessType),
     note: linkFieldParsers.note(link.note),
     expireAt: linkFieldParsers.expireAt(link.expireAt),

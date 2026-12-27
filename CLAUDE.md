@@ -1,4 +1,4 @@
-# 動畫情報與台港澳正版導流網站 — Claude Code 專案規劃書（CLAUDE.md）
+# 動畫情報與台灣正版導流網站 — Claude Code 專案規劃書（CLAUDE.md）
 
 > **給 Claude Code 的核心指示**：這是一份為「新手工程師」設計的**前台＋後台**全端網站開發規範。你產出的所有程式碼都必須**簡單易懂、模組拆解清楚、禁止過度工程化**，前後端統一使用 **JavaScript（不使用 TypeScript）**，並且在關鍵邏輯與函式上方附上**詳細的繁體中文註解**，讓初學者看得懂「為什麼這樣寫」與「資料怎麼流動」。
 
@@ -10,7 +10,7 @@
 - **核心目標**：
   1. 顯示歷年到當季（春／夏／秋／冬）的日本動畫資訊。
   2. 提供動畫介紹、製作資訊、評分與人氣排行。
-  3. 整理並提供**台港澳可正版觀看**的中文串流平台連結（涵蓋巴哈姆特動畫瘋、bilibili 港澳台正版區、Netflix、Disney+、木棉花／羚邦 YouTube 等，**僅做合法導流，不提供任何影片播放或盜版資源**）。
+  3. 整理並提供**台灣可正版觀看**的中文串流平台連結，不收錄只有港澳或必須跨區才能看的連結（涵蓋巴哈姆特動畫瘋、bilibili 港澳台正版區、Netflix、Disney+、木棉花／羚邦 YouTube 等，**僅做合法導流，不提供任何影片播放或盜版資源**）。
   4. 提供 **「URL 拼接規則＋各平台動畫 ID」** 機制：先從開源資料 `bangumi-data` 批次匯入已知平台 ID，缺漏或錯誤處再由後台人工補充修正；未來平台改網址格式時，只要改一次規則，全站連結自動更新。
   5. 提供**「下架倒數專區」**：提醒訪客哪些正版平台的作品即將授權到期，並在後台集中放置「各平台下架公告來源連結」，方便站長點進查看並手動發布站內倒數提醒。
   6. 解決台／陸譯名差異（如「間諜家家酒」vs「間諜過家家」）：後台搜尋提供**部分關鍵字模糊比對＋自動提醒下拉選單＋別名表（`anime_aliases`）**，輸入「間諜」即可列出所有含關鍵字的候選動畫。
@@ -84,7 +84,7 @@ anime-tw-guide/
 │       │   └── adminSession.js      # 儲存與清除登入 Token
 │       ├── utils/
 │       │   ├── seasonHelper.js      # 計算目前季度、產生歷年年份/季節選單
-│       │   ├── textHelper.js        # 過濾 HTML 標籤、格式化評分與地區標籤
+│       │   ├── textHelper.js        # 過濾 HTML 標籤、格式化評分與日期
 │       │   ├── urlHelper.js         # 直接共用後端的 URL 拼接函式（後台預覽用）
 │       │   ├── countdownHelper.js   # 計算距離下架剩餘幾天／小時與徽章顏色
 │       │   └── adminHelper.js       # 後台的文字對照與時間轉換
@@ -94,12 +94,11 @@ anime-tw-guide/
 │       │   ├── AnimeCard.vue        # 動畫卡片（封面、標題、AniList 評分、平台標籤）
 │       │   ├── AnimeAutocomplete.vue# 【關鍵元件】模糊關鍵字自動提醒下拉選單
 │       │   ├── SeasonSelector.vue   # 年份＋季度篩選器
-│       │   ├── PlatformButtons.vue  # 正版觀看平台導流按鈕組（含地區徽章與到期提示）
+│       │   ├── PlatformButtons.vue  # 正版觀看平台導流按鈕組（含到期提示）
 │       │   ├── ReportModal.vue      # 資料錯誤回報表單（動畫詳情頁使用）
 │       │   ├── ExpiringBadge.vue    # 下架倒數徽章（例：剩 3 天／今天下架）
 │       │   ├── AnimeGrid.vue        # 動畫卡片的響應式排列
 │       │   ├── CoverImage.vue       # 固定比例封面，破圖時顯示替代圖示
-│       │   ├── RegionMarks.vue      # 「台 港 澳」地區標記
 │       │   ├── ExpiringList.vue     # 下架清單（首頁與專區共用）
 │       │   ├── WatchlistButton.vue  # 加入／移出想看清單
 │       │   ├── ErrorMessage.vue     # 載入失敗提示與重新載入按鈕
@@ -140,7 +139,8 @@ anime-tw-guide/
     ├── server.js                    # Express 伺服器啟動點
     ├── db/
     │   ├── database.js              # SQLite 連線與自動建表邏輯
-    │   └── seedPlatforms.js         # 使用 INSERT OR IGNORE 寫入台港澳平台與拼接範本
+    │   └── seedPlatforms.js         # 使用 INSERT OR IGNORE 寫入台灣正版平台與拼接範本
+    │   ├── removeRegions.js         # 把舊資料庫的台港澳欄位轉換成「台灣可看」（會先自動備份）
     ├── scripts/
     │   ├── importBangumiData.js     # 匯入繁中標題與白名單平台 ID（npm run import:data）
     │   └── seedDemo.js              # 寫入／清除標明【測試】的下架資料（開發用）
@@ -202,7 +202,7 @@ anime-tw-guide/
 - **首頁（`pages/index.vue`）**：自動判斷當季新番（1–3 月 `WINTER`、4–6 月 `SPRING`、7–9 月 `SUMMER`、10–12 月 `FALL`），並展示「即將下架提醒」預覽區（最接近到期的 4–6 部）。
 - **下架倒數專區（`pages/expiring.vue`）**：
   - 列出所有 `is_available = 1` 且有填寫 `expire_at`（尚未過期超過 1 天）的作品，**依到期時間由近到遠排序**。
-  - 提供平台篩選與地區篩選（全部／台灣／香港／澳門）。
+  - 提供平台篩選；只列出已確認台灣可看的連結。
   - 使用 `ExpiringBadge.vue`：`<= 3` 天紅色 `bg-danger`、`4–14` 天黃色 `bg-warning text-dark`、`>= 15` 天藍色 `bg-info text-dark`。
   - 底部註明：「授權期限與續約狀況可能隨時變動，實際下架時間請以各平台官方公告為準。」
 - **歷年／每季動畫總覽（`pages/archive.vue`）**：切換年份（1990～今年）、季度、排序（人氣／評分／趨勢），捲到底部時自動載入下一頁（排行榜也是），載入失敗時停下來並顯示重試按鈕。
@@ -239,14 +239,14 @@ anime-tw-guide/
 | 平台已下架 | `removed` | 不用填 |
 | 平台 ID 有誤 | `wrong_id` | 輸入正確 ID（必填，**表單唯一的輸入框**） |
 | 有平台沒列出 | `missing_platform` | 從下拉選單選平台（必選） |
-| 觀看地區有誤 | `region` | 勾選正確地區：台灣／香港／澳門（至少一個） |
+| 台灣無法觀看 | `tw_unavailable` | 不用填 |
 | 作品資料有誤 | `info` | 選擇哪一項有誤：標題／簡介／封面／播出時間 |
 
-- `link_broken`、`removed`、`wrong_id`、`region` 必須指定平台；從平台按鈕進入時自動帶入，否則由下拉選單選擇。`info` 不需要平台。
+- `link_broken`、`removed`、`wrong_id`、`tw_unavailable`、`missing_platform` 必須指定平台；從平台按鈕進入時自動帶入，否則由下拉選單選擇。`info` 不需要平台。
 - **正確 ID 的輸入規則**：只允許**半形英文、數字、`-`、`_`，長度 1–64 字**，規則為 `/^[A-Za-z0-9_-]{1,64}$/`。保留 `-` 與 `_` 是因為 YouTube 播放清單與 Disney+ 的 ID 會用到。中文、空白、完整網址與其他符號一律不通過。
 - **前端檢查（讓訪客立即知道哪裡錯）**：不合格時顯示紅字「只能輸入英文、數字、- 和 _」並停用「送出」按鈕；**不要默默刪除使用者輸入的字**，也要避免中文輸入法組字途中就跳出錯誤。
 - **後端檢查（真正的防線）**：前端檢查可以被繞過，所以後端必須用同一套規則重新檢查，任何一項不通過就回傳 HTTP `400`，不寫入資料庫：
-  - `report_type`、地區與作品資料項目都必須在允許清單內。
+  - `report_type` 與作品資料項目都必須在允許清單內。
   - 動畫 ID 必須是正整數，且已存在於 `anime` 主表；不可為了驗證回報而呼叫外部 API。
   - 平台 ID 必須存在且啟用中。
   - 欄位必須是預期的型別（例如 ID 必須是字串），出現該類型不該有的欄位就拒絕。
@@ -280,7 +280,7 @@ anime-tw-guide/
 - **動畫與各平台 ID 管理（`pages/admin/anime.vue`）**：
   - 使用 **`AnimeAutocomplete.vue`** 搜尋動畫（也支援直接貼 AniList ID）。
   - 人工覆蓋繁中標題、`aliases` 別名、繁中簡介、Bangumi ID、是否首頁精選。
-  - 管理正版平台連結（URL 拼接模式）：填寫 `external_id` 即時預覽網址＋點開測試、顯示資料來源標記（`manual` / `bangumi-data`）、另列出 AniList `externalLinks` 供參考、可展開填寫例外 `custom_url`、授權地區、觀看模式與到期日。
+  - 管理正版平台連結（URL 拼接模式）：填寫 `external_id` 即時預覽網址＋點開測試、顯示資料來源標記（`manual` / `bangumi-data`）、另列出 AniList `externalLinks` 供參考、可展開填寫例外 `custom_url`、是否已確認台灣可看、觀看模式與到期日。
 - **平台字典與 URL 拼接規則管理（`pages/admin/platforms.vue`）**：維護 `watch_url_template`（含 `{id}`）、`id_hint`、`search_url_template`（含 `{keyword}`）、`notice_url`、`notice_note`，並附即時測試拼接器。
 
 #### 4.3.1 待補清單（`pages/admin/todo.vue`）
@@ -291,22 +291,21 @@ anime-tw-guide/
 | 問題標籤 | 程式的判斷條件 | 站長要做的事 |
 | :--- | :--- | :--- |
 | 缺繁中標題 | `anime_overrides.title_zh` 與 `anime.title_zh_hant` 都沒有值 | 補標題 |
-| 缺台灣平台 | 沒有任何可用的台灣連結，也沒有地區待確認的連結 | 補平台，或按「確認台灣無正版」 |
-| 地區待確認 | 沒有可用的台灣連結，但有上架中、未過期且三個地區欄位都是 0 的連結 | 確認後填入地區 |
+| 缺台灣平台 | 沒有任何可用的台灣連結，也沒有台灣待確認的連結 | 補平台，或按「確認台灣無正版」 |
+| 台灣待確認 | 有上架中、未過期，但 `is_tw_confirmed = 0` 的連結（即使已有其他平台可看也要列出） | 打開連結查證，按「台灣可看」或「台灣不能看」 |
 | 連結已過期 | `expire_at` 已過，但仍為上架中 | 標記已下架或更新到期日 |
 | 需要複查 | 標記「台灣無正版」已滿 90 天 | 再查一次 |
 
-- **「可用的台灣連結」定義**：`region_tw = 1`、`is_available = 1`，且尚未過期。
+- **「可用的台灣連結」定義**：`is_tw_confirmed = 1`、`is_available = 1`，平台啟用中，且尚未過期。
 - **平台狀態要區分「沒查過」與「查過真的沒有」**：
 
 | 狀態 | 前台顯示 |
 | :--- | :--- |
 | 有可用的台灣連結（永遠優先，即使曾標記無正版） | 平台按鈕 |
-| 只有地區待確認的連結 | 平台按鈕，標示「地區待確認」 |
 | 已標記台灣無正版（`no_tw_platform_confirmed_at` 有日期） | 「目前台灣沒有已知的正版平台」 |
-| 其他（尚未確認） | 「平台資料整理中」 |
+| 其他（尚未確認，包含只有待確認連結的動畫） | 「平台資料整理中」 |
 
-- 若有僅限港澳的連結，前台仍照常顯示並標示地區，不受上表台灣狀態影響。
+- **待確認的連結只在後台出現**，前台的卡片、詳情頁、下架專區與公開 API 都不可包含。按「台灣可看」後立即顯示在前台；按「台灣不能看」則設為 `is_available = 0`，保留紀錄，避免下次匯入又出現。
 - **檢查範圍**：分「單一季度」（預設本季）與「歷年人氣前 100 部」兩個分頁，每頁檢查 50 部，用「上一頁／下一頁」切換，頁碼放在網址，不檢查全部歷年動畫，避免清單過長與 AniList 限流。
 - **畫面**：依人氣排序，可用問題標籤篩選；每列有「編輯」（前往 `/admin/anime` 並帶入該動畫）與「確認台灣無正版」按鈕，上方顯示進度，例如「已完成 22／50」。
 - **協助查證**：每列提供各平台的站內搜尋連結（用 `search_url_template` 產生），點開就能查有沒有這部。
@@ -326,7 +325,7 @@ anime-tw-guide/
 | 報表 | 一列代表 | 可以填寫的欄位 |
 | :--- | :--- | :--- |
 | 動畫資料 `anime` | 一部動畫 | 人工繁中標題、新增別名（多個用 `\|` 分隔，只新增不刪除）、繁中簡介、確認台灣無正版（是／否）、內部備註 |
-| 平台連結 `links` | 一筆平台連結 | 平台名稱、平台 ID、例外網址、台灣／香港／澳門（是／否）、觀看模式、下架時間、下架備註、上架中（是／否）、觀看備註 |
+| 平台連結 `links` | 一筆平台連結 | 平台名稱、平台 ID、例外網址、已確認台灣可看（是／否，新增時留空視為待確認）、觀看模式、下架時間、下架備註、上架中（是／否）、觀看備註 |
 
 - 下載範圍可選單一季度（人氣前 50／100／200 部）、歷年人氣（前 50／100 部）或編輯過的動畫，並可用待補問題篩選。
 - 每列都附上 AniList ID、日文原名與目前標題供對照（動畫資料另附目前別名）；上傳時會核對日文原名，避免在 Excel 排序後編號和內容對不上。標題列註明「（勿改）」的欄位只用來辨識，不能修改。
@@ -337,7 +336,7 @@ anime-tw-guide/
 - **空白代表不修改**，避免漏填就把原資料清掉；真的要清空時填 `[清空]`。
 - **CSV 不能刪除資料**，刪掉一列也不會影響網站；要下架請把「上架中」改成「否」。
 - 下架時間接受 `2026-12-31 23:59` 與 Excel 常自動改成的 `2026/12/31 23:59`，一律視為台灣時間，存檔時轉成 `2026-12-31T23:59:00+08:00`。
-- 平台 ID、網址、地區等檢查與後台表單**共用同一套規則**；例外網址只接受 `http://` 或 `https://` 開頭。
+- 平台 ID、網址等檢查與後台表單**共用同一套規則**；例外網址只接受 `http://` 或 `https://` 開頭。
 
 **上傳流程**：
 1. **檢查**：先選擇報表類型再上傳，逐列檢查，錯誤訊息標明第幾列、哪一欄、什麼問題，例如「第 12 列，平台 ID：只能輸入英文、數字、- 和 _」。
@@ -375,19 +374,19 @@ anime-tw-guide/
 
 ---
 
-## 5. URL 拼接規則、API 來源實話說明與台港澳平台清單
+## 5. URL 拼接規則、API 來源實話說明與台灣平台清單
 
 ### 5.1 導流 URL 與 ID 的取得策略
-- **Bangumi API v0 實際能給什麼**：主要提供中文標題（`name_cn`）、中文簡介（`summary`）、評分、每週播映表與部分 `infobox`，**並沒有標準化的台灣／台港澳串流平台 ID 欄位**。
+- **Bangumi API v0 實際能給什麼**：主要提供中文標題（`name_cn`）、中文簡介（`summary`）、評分、每週播映表與部分 `infobox`，**並沒有標準化的台灣串流平台 ID 欄位**。
 - **務實取得順序**：
   1. **`bangumi-data` 批次匯入（主要來源）**：Phase 2 用 `npm run import:data` 匯入，以其中的 AniList ID 對應動畫，標記 `source = 'bangumi-data'`。
   2. **後台人工補齊與更正**：人工確認的資料（`source = 'manual'`）優先權最高，不會被重新匯入覆蓋。
-  3. **AniList `externalLinks` 只當後台參考**：它沒有標明台港澳能不能看，也沒看到動畫瘋；其中的「Bilibili TV」與本站收錄的港澳台版不同。因此**不會自動顯示在前台**，要站長確認後才存成 `manual`。
+  3. **AniList `externalLinks` 只當後台參考**：它沒有標明台灣能不能看，也沒看到動畫瘋；其中的「Bilibili TV」與本站收錄的港澳台版不同。因此**不會自動顯示在前台**，要站長確認後才存成 `manual`。
 - **實測涵蓋率（2026-12-27，2026 秋番人氣前 50 部）**：36 部對應得到 `bangumi-data`，31 部有繁中標題，22 部有動畫瘋資料。其餘要靠後台補，程式會自動列入 4.3.1 節的待補清單，前台顯示「平台資料整理中」。
 - **匯入規則（`importBangumiData.js`）**：
-  - 只收白名單：`gamer`、`gamer_hk`、`bilibili_hk_mo_tw`、`bilibili_tw`、`bilibili_hk_mo`、`muse_tw`、`muse_hk`、`ani_one`、`ani_one_asia`、`netflix`、`disneyplus`、`crunchyroll`。
-  - 地區依來源代碼填寫。`gamer` 與 `gamer_hk` 的 ID 相同時合併成一筆，並把台灣、香港、澳門三欄都設為 1。
-  - `netflix`、`disneyplus`、`crunchyroll` 沒有地區資訊，三個地區欄位都存 0，前台顯示「地區待確認」，不可直接當成台灣可看。
+  - 只收白名單：`gamer`、`bilibili_hk_mo_tw`、`bilibili_tw`、`muse_tw`、`ani_one`、`ani_one_asia`、`netflix`、`disneyplus`、`crunchyroll`。港澳專用的 `gamer_hk`、`bilibili_hk_mo`、`muse_hk` 不匯入。
+  - 來源代碼本身就代表台灣可看的（動畫瘋、bilibili、木棉花 TW、Ani-One），`is_tw_confirmed` 存 1。
+  - `netflix`、`disneyplus`、`crunchyroll` 沒有地區資訊，`is_tw_confirmed` 存 0，只在後台等待確認，不可直接當成台灣可看。Crunchyroll 預設停用。
   - 同一部動畫在同一平台已有 `manual` 連結時就跳過；重複執行不能產生重複資料。
   - 自動匯入的連結若有錯，請在後台修正或設為下架，不要刪除，否則下次匯入會再出現。
   - 來源資料若自帶完整網址（`url` 欄位，例如部分木棉花作品），存進 `custom_url`。
@@ -403,23 +402,22 @@ anime-tw-guide/
 
 ### 5.3 預設平台清單、URL 拼接範本與下架公告查看提示（`seedPlatforms.js`）
 
-| 平台名稱 | 常見地區 | 觀看網址拼接範本 `watch_url_template` | 下架公告通常在哪裡看（`notice_note` 範例） |
-| :--- | :--- | :--- | :--- |
-| **巴哈姆特動畫瘋** | `TW` | `https://acg.gamer.com.tw/acgDetail.php?s={id}` | 動畫瘋官方 FB 粉專／站內公告／巴哈社群到期整理文 |
-| **bilibili（嗶哩嗶哩）** | `TW/HK/MO` | `https://www.bilibili.com/bangumi/media/md{id}/` | 番劇頁提示（**僅收錄標註「僅限港澳台」正版授權番劇**） |
-| **木棉花 Muse TW（YT）** | `TW` | `https://www.youtube.com/playlist?list={id}` | 木棉花官方 FB／YouTube 頻道社群貼文 |
-| **木棉花 Muse HK（YT）** | `HK/MO` | `https://www.youtube.com/playlist?list={id}` | 木棉花香港官方社群／YouTube 頻道貼文 |
-| **羚邦 Ani-One 中文（YT）** | `TW/HK/MO` | `https://www.youtube.com/playlist?list={id}` | Ani-One 官方 FB／YouTube 頻道社群貼文 |
-| **Netflix** | `TW/HK/MO` | `https://www.netflix.com/title/{id}` | 無統一總清單頁；僅在作品頁與播放頂端顯示（`help.netflix.com/zh-tw/node/41298`） |
-| **Disney+** | `TW/HK/MO` | `https://www.disneyplus.com/browse/entity-{id}` | 官方社群公告與月度片單新聞 |
-| **Crunchyroll** | 地區待確認 | `https://www.crunchyroll.com/series/{id}` | 官方 News／公告頁 |
-| **MyVideo** | `TW` | `https://www.myvideo.net.tw/details/3/{id}` | 站內最新消息／影片頁標示下架日期 |
-| **friDay影音** | `TW` | `https://video.friday.tw/anime/detail/{id}` | 站內公告／官方 FB 粉專 |
-| **Hami Video** | `TW` | `https://hamivideo.hinet.net/product/{id}.do` | 站內公告／影片頁到期標示 |
-| **LINE TV** | `TW` | `https://www.linetv.tw/drama/{id}` | 站內公告／官方粉專 |
-| **CATCHPLAY+** | `TW` | `https://www.catchplay.com/tw/video/{id}` | 站內片單／即將下架專區 |
-| **愛奇藝 iQIYI 國際版** | `TW/HK/MO` | `https://www.iq.com/album/{id}` | 站內公告／官方社群 |
-| **LiTV** | `TW` | `https://www.litv.tv/anime/watch/{id}` | 站內公告／官方粉專 |
+| 平台名稱 | 觀看網址拼接範本 `watch_url_template` | 下架公告通常在哪裡看（`notice_note` 範例） |
+| :--- | :--- | :--- |
+| **巴哈姆特動畫瘋** | `https://acg.gamer.com.tw/acgDetail.php?s={id}` | 動畫瘋官方 FB 粉專／站內公告／巴哈社群到期整理文 |
+| **bilibili（嗶哩嗶哩）** | `https://www.bilibili.com/bangumi/media/md{id}/` | 番劇頁提示（**僅收錄標註「僅限港澳台」正版授權番劇**） |
+| **木棉花 Muse TW（YT）** | `https://www.youtube.com/playlist?list={id}` | 木棉花官方 FB／YouTube 頻道社群貼文 |
+| **羚邦 Ani-One 中文（YT）** | `https://www.youtube.com/playlist?list={id}` | Ani-One 官方 FB／YouTube 頻道社群貼文 |
+| **Netflix** | `https://www.netflix.com/title/{id}` | 無統一總清單頁；僅在作品頁與播放頂端顯示（`help.netflix.com/zh-tw/node/41298`） |
+| **Disney+** | `https://www.disneyplus.com/browse/entity-{id}` | 官方社群公告與月度片單新聞 |
+| **Crunchyroll** | `https://www.crunchyroll.com/series/{id}` | 官方 News／公告頁 |
+| **MyVideo** | `https://www.myvideo.net.tw/details/3/{id}` | 站內最新消息／影片頁標示下架日期 |
+| **friDay影音** | `https://video.friday.tw/anime/detail/{id}` | 站內公告／官方 FB 粉專 |
+| **Hami Video** | `https://hamivideo.hinet.net/product/{id}.do` | 站內公告／影片頁到期標示 |
+| **LINE TV** | `https://www.linetv.tw/drama/{id}` | 站內公告／官方粉專 |
+| **CATCHPLAY+** | `https://www.catchplay.com/tw/video/{id}` | 站內片單／即將下架專區 |
+| **愛奇藝 iQIYI 國際版** | `https://www.iq.com/album/{id}` | 站內公告／官方社群 |
+| **LiTV** | `https://www.litv.tv/anime/watch/{id}` | 站內公告／官方粉專 |
 
 > **動畫瘋 ID 注意**：這裡用的是巴哈「作品頁」編號（`acgDetail.php?s=120396` 的 `120396`），頁面內有各集的動畫瘋連結。它和單集網址 `animeVideo.php?sn=` 的編號**不同，不能混填**；若只有單集網址，請填在 `custom_url`。
 
@@ -432,7 +430,7 @@ anime-tw-guide/
 
 | 原則 | 本專案的做法 |
 | :--- | :--- |
-| 一格只放一個值 | 地區拆成 `region_tw`／`region_hk`／`region_mo` 三欄；別名拆成 `anime_aliases`，一列一個。禁止把多個值用逗號塞進同一欄 |
+| 一格只放一個值 | 別名拆成 `anime_aliases`，一列一個。禁止把多個值用逗號塞進同一欄 |
 | 同一資料不重複存 | 日文名、英文名、封面只存在 `anime`；人工修改只存在 `anime_overrides` |
 | 用外鍵確保對得上 | 連結、別名、覆蓋、回報都必須對應到 `anime` 裡存在的動畫；有平台編號時也必須存在於 `platforms` |
 | 能算出來的不存 | 剩餘天數、完整觀看網址、是否待補，都在查詢時計算 |
@@ -456,9 +454,6 @@ CREATE TABLE IF NOT EXISTS platforms (
   name TEXT NOT NULL UNIQUE,           -- 平台名稱，例如「巴哈姆特動畫瘋」
   short_code TEXT NOT NULL UNIQUE,     -- 簡稱代碼，例如「bahamut」「bilibili」，匯入程式用它找平台
   color TEXT NOT NULL DEFAULT 'primary', -- Bootstrap 按鈕顏色（primary/danger/info/dark）
-  default_region_tw INTEGER NOT NULL DEFAULT 0 CHECK (default_region_tw IN (0,1)), -- 後台新增連結時預先勾選台灣
-  default_region_hk INTEGER NOT NULL DEFAULT 0 CHECK (default_region_hk IN (0,1)), -- 預先勾選香港
-  default_region_mo INTEGER NOT NULL DEFAULT 0 CHECK (default_region_mo IN (0,1)), -- 預先勾選澳門
   watch_url_template TEXT,             -- URL 拼接範本，例如 https://acg.gamer.com.tw/acgDetail.php?s={id}
   id_hint TEXT,                        -- 後台填寫提示，告訴站長 ID 要從網址哪裡找
   search_url_template TEXT,            -- 找不到連結時的搜尋網址，例如 https://...kw={keyword}
@@ -512,9 +507,7 @@ CREATE TABLE IF NOT EXISTS anime_streaming_links (
   platform_id INTEGER NOT NULL,        -- 對應 platforms.id
   external_id TEXT,                    -- 該動畫在此平台的 ID（用來套進 watch_url_template）
   custom_url TEXT,                     -- 例外用的完整網址（有填寫時優先使用，可留空）
-  region_tw INTEGER NOT NULL DEFAULT 0 CHECK (region_tw IN (0,1)), -- 1=台灣可看
-  region_hk INTEGER NOT NULL DEFAULT 0 CHECK (region_hk IN (0,1)), -- 1=香港可看
-  region_mo INTEGER NOT NULL DEFAULT 0 CHECK (region_mo IN (0,1)), -- 1=澳門可看；三欄都是 0 代表地區待確認
+  is_tw_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_tw_confirmed IN (0,1)), -- 1=已確認台灣可看, 0=待確認（只在後台顯示）
   access_type TEXT CHECK (access_type IN ('免費','免費含廣告','會員搶先','訂閱','單集購買')), -- 空白=待確認
   note TEXT,                           -- 前台觀看備註（例：需大會員）
   source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','bangumi-data')), -- 站長編輯過就改為 manual
@@ -538,11 +531,8 @@ CREATE TABLE IF NOT EXISTS anime_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   anilist_id INTEGER NOT NULL,         -- 回報哪一部動畫
   platform_id INTEGER,                 -- 回報哪個平台（只有 info 類型留空）
-  report_type TEXT NOT NULL CHECK (report_type IN ('link_broken','removed','wrong_id','missing_platform','region','info')),
+  report_type TEXT NOT NULL CHECK (report_type IN ('link_broken','removed','wrong_id','missing_platform','tw_unavailable','info')),
   suggested_external_id TEXT,          -- 訪客建議的正確 ID（只有 wrong_id 使用）
-  suggested_region_tw INTEGER CHECK (suggested_region_tw IN (0,1)), -- 訪客勾選台灣（只有 region 使用）
-  suggested_region_hk INTEGER CHECK (suggested_region_hk IN (0,1)), -- 訪客勾選香港（只有 region 使用）
-  suggested_region_mo INTEGER CHECK (suggested_region_mo IN (0,1)), -- 訪客勾選澳門（只有 region 使用）
   info_field TEXT CHECK (info_field IN ('title','synopsis','cover','air_date')), -- 哪一項有誤（只有 info 使用）
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')), -- 未處理／已處理／不需處理
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, -- 回報時間（UTC，顯示時轉台灣時間）
@@ -554,11 +544,7 @@ CREATE TABLE IF NOT EXISTS anime_reports (
   CHECK ((report_type = 'info') = (info_field IS NOT NULL)),
   CHECK ((report_type = 'wrong_id') = (suggested_external_id IS NOT NULL)),
   CHECK (suggested_external_id IS NULL OR (length(suggested_external_id) BETWEEN 1 AND 64
-    AND suggested_external_id NOT GLOB '*[^A-Za-z0-9_-]*')),
-  CHECK ((report_type = 'region') = (suggested_region_tw IS NOT NULL)),
-  CHECK ((suggested_region_tw IS NULL) = (suggested_region_hk IS NULL)
-    AND (suggested_region_tw IS NULL) = (suggested_region_mo IS NULL)),
-  CHECK (suggested_region_tw IS NULL OR suggested_region_tw + suggested_region_hk + suggested_region_mo > 0)
+    AND suggested_external_id NOT GLOB '*[^A-Za-z0-9_-]*'))
 );
 CREATE INDEX IF NOT EXISTS idx_reports_group ON anime_reports (status, anilist_id, platform_id, report_type);
 
@@ -577,12 +563,10 @@ CREATE TABLE IF NOT EXISTS api_cache (
 - **匯入時整批包在一個 transaction**，中途失敗就全部復原，不留下半套資料。
 - **修改時版本加 1**：不論從後台表單或 CSV 修改，`anime_overrides` 與 `anime_streaming_links` 都要同時執行 `row_version = row_version + 1`。尚無人工資料的動畫，CSV 版本填 `0`；只新增別名時，也要更新或建立該動畫的 `anime_overrides` 列。
 - **不刪除平台與動畫**：平台改用 `is_active = 0` 停用，避免既有連結找不到平台。
-- **API 對外仍用陣列表示地區**，例如 `regions: ['TW', 'HK']`，由後端統一轉換，前端不必知道資料庫拆成三欄。
 
 ### 6.4 刻意保留的例外
 - `api_cache.response_json` 整包存 JSON：它只是可隨時清空的暫存，不是正式資料。
 - `anime` 與 `anime_overrides` 都有 `bangumi_id`：一個是自動配對，一個是人工更正，意義不同；讀取時以人工更正優先。
-- 地區用三個欄位而不另開表：台灣、香港、澳門是固定選項，三欄比多一張表更容易查詢。若日後要支援很多地區，再拆成獨立表。
 
 ---
 
@@ -593,7 +577,7 @@ CREATE TABLE IF NOT EXISTS api_cache (
 | `GET /api/anime/season?year=&season=&sort=&page=` | 抓取當季或歷年季番（代理 AniList＋合併平台資料） | 公開 |
 | `GET /api/anime/ranking?type=&page=` | 取得人氣／評分排行榜（排序與分數都只用 AniList） | 公開 |
 | `GET /api/anime/search?q=` | 關鍵字搜尋動畫（中文先查本地標題，再查 AniList） | 公開 |
-| `GET /api/anime/expiring?platformId=&region=` | 取得**下架倒數專區**清單（依 `expire_at` 排序） | 公開 |
+| `GET /api/anime/expiring?platformId=` | 取得**下架倒數專區**清單（依 `expire_at` 排序） | 公開 |
 | `GET /api/anime/:anilistId` | 動畫詳情（整合 AniList＋Bangumi＋SQLite＋自動拼接 `watch_url`） | 公開 |
 | `POST /api/anime/:anilistId/reports` | 訪客送出資料錯誤回報（有次數限制） | 公開 |
 | `GET /api/platforms` | 取得啟用中的正版平台清單與規則 | 公開 |
@@ -610,7 +594,7 @@ CREATE TABLE IF NOT EXISTS api_cache (
 | `GET /api/admin/expiring` | 取得後台下架管理清單（含各平台 `notice_url` 與已設定到期日的連結） | 需 Token |
 | `PUT /api/admin/anime/:anilistId` | 新增或更新某部動畫的人工覆蓋資料（含 `aliases`） | 需 Token |
 | `POST /api/admin/anime/:anilistId/links` | 新增一筆平台動畫 ID／例外網址／下架日期 | 需 Token |
-| `PUT /api/admin/links/:linkId` | 修改既有連結（ID、地區、上架狀態、`expire_at`、`expire_note`） | 需 Token |
+| `PUT /api/admin/links/:linkId` | 修改既有連結（ID、台灣可看、上架狀態、`expire_at`、`expire_note`） | 需 Token |
 | `DELETE /api/admin/links/:linkId` | 刪除一筆平台連結 | 需 Token |
 | `GET/POST /api/admin/platforms`、`PUT /api/admin/platforms/:id` | 查詢、新增或修改平台字典、URL 拼接範本與下架公告來源連結 | 需 Token |
 | `GET /api/admin/csv/:type` | 下載 CSV 報表（`type` 為 `anime` 或 `links`，可帶入待補清單的篩選條件；`page` 是起始頁、`pages` 是頁數，每頁 50 部） | 需 Token |
@@ -664,7 +648,7 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 2. **系列作季數與劇場版混淆**：AniList / Bangumi 每一季與劇場版都是獨立 ID；下拉選單請同時顯示 `format`（`TV` / `MOVIE` / `OVA`）與播出年份，並留意多部動畫有時會合法共用同一個平台頁面 ID。
 3. **`vue-router/vite` 插件順序與 `dts` 設定**：`VueRouter({ dts: false })` 在 `vite.config.js` 必須寫在 `vue()` 之前，避免路由失效或產生 TypeScript 宣告檔。
 4. **忘記過濾 R18 與重複塞資料**：AniList 查詢記得帶 `isAdult: false`；`seedPlatforms.js` 記得用 `INSERT OR IGNORE`。
-5. **不要把 Bangumi API 當成完整台港澳平台 ID 庫**：Bangumi API v0 主要用來補繁中標題、簡介與評分；平台 ID 先由 `bangumi-data` 匯入，缺漏處再由後台人工填寫。
+5. **不要把 Bangumi API 當成完整台灣平台 ID 庫**：Bangumi API v0 主要用來補繁中標題、簡介與評分；平台 ID 先由 `bangumi-data` 匯入，缺漏處再由後台人工填寫。
 6. **URL 拼接與時區處理**：範本固定使用 `{id}` 與 `{keyword}` 並加上 `encodeURIComponent()`；計算 `expire_at` 剩餘天數時請留意台灣時間（`UTC+8`）。
 7. **後端密碼、`.gitignore` 與 API 429 防護**：把 `ADMIN_PASSWORD`、`JWT_SECRET`、`BANGUMI_USER_AGENT` 放在 `.env` 並確保 `.gitignore` 有排除 `.env` 與 `*.db`；確認 `anilistProxy.js` 有使用 `api_cache`，避免觸發 HTTP `429`（2026-12-27 實測上限為每分鐘 30 次）。
 8. **bilibili 連結地區限制**：收錄 bilibili 連結時，請務必確認是「**僅限港澳台**」等正版授權頁面，並在 `note` 欄註明是否需要大會員。
@@ -672,6 +656,6 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 10. **不要混用兩站評分**：排行照 AniList 排、卡片卻顯示 Bangumi 分數，會讓訪客以為排行壞掉；一律依 4.1.1 節處理。
 11. **回報次數限制要抓對 IP**：部署到反向代理（如 Nginx）後面時，要正確設定 Express 的 `trust proxy`，否則所有訪客會被當成同一個 IP 而一起被擋；但也不可無條件信任所有代理，否則限制會被繞過。
 12. **只做前端檢查等於沒檢查**：任何人都能跳過網頁直接呼叫 API，所以停用按鈕只是提升使用體驗，後端一定要重新驗證並使用參數化查詢。
-13. **不要用逗號把多個值塞進同一欄**：例如地區存成 `TW,HK` 會很難查詢、也容易拼錯。畫面上可以用逗號輸入，但存進資料庫前要拆開。
+13. **不要用逗號把多個值塞進同一欄**：例如別名存成 `甲,乙` 會很難查詢、也容易拼錯。畫面上可以用逗號輸入，但存進資料庫前要拆開。
 14. **Excel 會偷改 CSV**：長數字變科學記號、日期格式改變、簡體字變成 `?` 都很常見，所以上傳後一定要先檢查與預覽，不可直接寫入。
 15. **安裝時不要開啟編譯腳本**：`better-sqlite3` 已附上編譯好的檔案，但依照 `package-lock.json` 安裝時，npm 仍可能嘗試重新編譯，沒有 Python 與 C++ 工具的電腦就會失敗，所以 `.npmrc` 設定了 `ignore-scripts=true`。

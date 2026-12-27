@@ -2,7 +2,6 @@
 // 平台連結表單：新增與修改共用。按下儲存時只發出 submit 事件，實際寫入由頁面負責。
 import { computed, reactive, ref } from 'vue'
 import { accessTypeOptions, toExpireAt, toInputTime } from '../utils/adminHelper.js'
-import { regionLabels } from '../utils/textHelper.js'
 import { buildWatchUrl, extractExternalId } from '../utils/urlHelper.js'
 
 const props = defineProps({
@@ -26,7 +25,8 @@ const form = reactive({
   platformId: props.link?.platformId ?? props.defaultPlatformId ?? '',
   externalId: props.suggestedId || (props.link?.externalId ?? ''),
   customUrl: props.link?.customUrl ?? '',
-  regions: [...(props.link?.regions ?? [])],
+  // 站長自己新增的連結，通常已經查證過，所以預先勾選。
+  isTwConfirmed: props.link?.isTwConfirmed ?? true,
   accessType: props.link?.accessType ?? '',
   note: props.link?.note ?? '',
   expireTime: toInputTime(props.link?.expireAt),
@@ -57,14 +57,6 @@ const previewUrl = computed(() =>
 const canPreview = computed(() => /^https?:\/\//i.test(previewUrl.value ?? ''))
 const isSearchLink = computed(() => !form.customUrl.trim() && !form.externalId)
 
-/** 新增連結時，依平台預先勾選常見地區；仍要由站長確認。 */
-function applyDefaultRegions() {
-  if (!props.link) {
-    form.regions = [...(selectedPlatform.value?.defaultRegions ?? [])]
-  }
-}
-applyDefaultRegions()
-
 /** 貼上整段網址時，自動取出 ID。 */
 function normalizeExternalId() {
   idMessage.value = ''
@@ -87,7 +79,7 @@ function handleSubmit() {
     platformId: form.platformId,
     externalId: form.externalId,
     customUrl: form.customUrl,
-    regions: form.regions,
+    isTwConfirmed: form.isTwConfirmed,
     accessType: form.accessType,
     note: form.note,
     expireAt: toExpireAt(form.expireTime),
@@ -101,13 +93,7 @@ function handleSubmit() {
   <form class="row g-3" @submit.prevent="handleSubmit">
     <div class="col-12 col-md-6">
       <label class="form-label" :for="`${idPrefix}-platform`">平台</label>
-      <select
-        :id="`${idPrefix}-platform`"
-        v-model="form.platformId"
-        class="form-select"
-        required
-        @change="applyDefaultRegions"
-      >
+      <select :id="`${idPrefix}-platform`" v-model="form.platformId" class="form-select" required>
         <option value="" disabled>請選擇</option>
         <option v-for="platform in platformOptions" :key="platform.id" :value="platform.id">
           {{ platform.name }}
@@ -139,21 +125,6 @@ function handleSubmit() {
         <a :href="previewUrl" target="_blank" rel="noopener noreferrer">{{ previewUrl }}</a>
       </p>
     </div>
-
-    <fieldset class="col-12 col-md-6">
-      <legend class="form-label fs-6">可以觀看的地區</legend>
-      <div v-for="(label, code) in regionLabels" :key="code" class="form-check form-check-inline">
-        <input
-          :id="`${idPrefix}-region-${code}`"
-          v-model="form.regions"
-          class="form-check-input"
-          type="checkbox"
-          :value="code"
-        />
-        <label class="form-check-label py-2" :for="`${idPrefix}-region-${code}`">{{ label }}</label>
-      </div>
-      <div class="form-text">都不勾選，前台會顯示「地區待確認」。</div>
-    </fieldset>
 
     <div class="col-12 col-md-6">
       <label class="form-label" :for="`${idPrefix}-access`">觀看模式</label>
@@ -211,6 +182,18 @@ function handleSubmit() {
     </details>
 
     <div class="col-12">
+      <div class="form-check form-switch mb-2">
+        <input
+          :id="`${idPrefix}-tw`"
+          v-model="form.isTwConfirmed"
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+        />
+        <label class="form-check-label" :for="`${idPrefix}-tw`">
+          已確認台灣可以看（關閉代表待確認，前台不會顯示）
+        </label>
+      </div>
       <div class="form-check form-switch">
         <input
           :id="`${idPrefix}-available`"
@@ -220,7 +203,7 @@ function handleSubmit() {
           role="switch"
         />
         <label class="form-check-label" :for="`${idPrefix}-available`">
-          上架中（關閉後，前台不會顯示這個連結）
+          上架中（已下架或台灣不能看時請關閉，前台不會顯示）
         </label>
       </div>
     </div>

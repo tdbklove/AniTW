@@ -3,7 +3,13 @@
 
 import { toTaiwanTimeText } from '../utils/timeHelper.js'
 import { buildWatchUrl } from '../utils/urlBuilder.js'
-import { chooseTitle, getAvailableLinks, getLocalAnime, getStreamingStatus } from './animeData.js'
+import {
+  chooseTitle,
+  getAvailableLinks,
+  getLocalAnime,
+  getStreamingStatus,
+  getUnconfirmedLinks,
+} from './animeData.js'
 import { getAllTimeRanking, getSeasonAnime } from './anilistProxy.js'
 import { getAdminLinks } from './linkService.js'
 import { getAllPlatforms } from './platformService.js'
@@ -12,7 +18,7 @@ const PAGE_SIZE = 50
 export const issueCodes = [
   'missing_title',
   'missing_platform',
-  'region_unconfirmed',
+  'tw_unconfirmed',
   'link_expired',
   'needs_recheck',
 ]
@@ -29,16 +35,20 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export function findIssues(anime) {
   const issues = []
   const status = getStreamingStatus(anime, getAvailableLinks(anime.anilist_id, ''))
+  const hasUnconfirmedLink = getUnconfirmedLinks(anime.anilist_id, '').length > 0
   const now = toTaiwanTimeText(new Date())
 
   if (!anime.title_zh && !anime.title_zh_hant) {
     issues.push('missing_title')
   }
 
-  if (status === 'unknown') {
+  // 即使已經有其他平台可看，待確認的連結仍然要列出，因為前台不會顯示它們。
+  if (hasUnconfirmedLink) {
+    issues.push('tw_unconfirmed')
+  }
+
+  if (status === 'unknown' && !hasUnconfirmedLink) {
     issues.push('missing_platform')
-  } else if (status === 'region_unconfirmed') {
-    issues.push('region_unconfirmed')
   } else if (status === 'none_confirmed') {
     const confirmedTime = new Date(`${anime.no_tw_platform_confirmed_at}T00:00:00+08:00`).getTime()
     if (Date.now() - confirmedTime >= RECHECK_AFTER_DAYS * DAY_MS) {
@@ -85,8 +95,7 @@ export async function getTodoList({ scope, year, season, page }) {
   const { anilistIds, hasNextPage } = await getAnimeInScope({ scope, year, season, page })
 
   const searchablePlatforms = getAllPlatforms().filter(
-    (platform) =>
-      platform.isActive && platform.searchUrlTemplate && platform.defaultRegions.includes('TW'),
+    (platform) => platform.isActive && platform.searchUrlTemplate,
   )
 
   const items = []
@@ -106,6 +115,8 @@ export async function getTodoList({ scope, year, season, page }) {
       format: anime.format,
       seasonYear: anime.season_year,
       issues,
+      // 等待站長確認台灣能不能看的連結。
+      unconfirmedLinks: getUnconfirmedLinks(anilistId, title),
       // 各平台的站內搜尋連結，方便站長查證有沒有上架。
       searchLinks: searchablePlatforms.map((platform) => ({
         platformId: platform.id,

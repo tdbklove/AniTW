@@ -49,16 +49,21 @@ async function selectAnime(anime) {
 async function publish() {
   const isSuccess = await publishAction.run(async () => {
     const [type, id] = form.target.split(':')
+    // 發布倒數就是要顯示在前台，所以同時標記為「已確認台灣可看」。
     const expiry = { expireAt: toExpireAt(form.expireTime), expireNote: form.expireNote }
 
     if (type === 'link') {
-      await adminApi.put(`/links/${id}`, { ...expiry, isAvailable: true })
+      await adminApi.put(`/links/${id}`, {
+        ...expiry,
+        isTwConfirmed: true,
+        isAvailable: true,
+      })
     } else {
       const platform = activePlatforms.value.find((item) => item.id === Number(id))
       await adminApi.post(`/anime/${selectedAnime.value.anilistId}/links`, {
         ...expiry,
         platformId: platform.id,
-        regions: platform.defaultRegions,
+        isTwConfirmed: true,
         isAvailable: true,
       })
     }

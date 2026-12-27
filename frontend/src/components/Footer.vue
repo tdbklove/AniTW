@@ -11,7 +11,7 @@ const dataSources = [
   <footer class="border-top py-4 mt-4">
     <div class="container small text-body-secondary">
       <p class="mb-2">
-        本站只整理動畫資訊並連結到正版平台，不提供影片播放或下載。觀看地區與期限以各平台公告為準。
+        本站只整理動畫資訊並連結到正版平台，不提供影片播放或下載。能否觀看與上架期限以各平台公告為準。
       </p>
       <p class="mb-2">
         點選平台按鈕會離開本站。本站與各平台沒有合作關係，作品的圖片與文字版權屬於原權利人。

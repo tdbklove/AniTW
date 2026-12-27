@@ -11,20 +11,18 @@ const DATA_URL = 'https://unpkg.com/bangumi-data@0.3/dist/data.json'
 
 // 白名單：只有列在這裡的來源才會匯入。
 // bangumi-data 也收錄 BT 與盜版站，絕對不可以改成「全部匯入」。
-// regions 空白代表來源沒有說明地區，前台會顯示「地區待確認」。
+// 只收台灣能看的來源，所以不包含 gamer_hk、muse_hk 等港澳專用來源。
+// isTwConfirmed 是 false 代表來源沒有說明台灣能不能看，要等站長在後台確認，前台才會顯示。
 const allowedSites = {
-  gamer: { platform: 'bahamut', regions: ['TW'] },
-  gamer_hk: { platform: 'bahamut', regions: ['HK', 'MO'] },
-  bilibili_hk_mo_tw: { platform: 'bilibili', regions: ['TW', 'HK', 'MO'] },
-  bilibili_tw: { platform: 'bilibili', regions: ['TW'] },
-  bilibili_hk_mo: { platform: 'bilibili', regions: ['HK', 'MO'] },
-  muse_tw: { platform: 'muse_tw', regions: ['TW'] },
-  muse_hk: { platform: 'muse_hk', regions: ['HK', 'MO'] },
-  ani_one: { platform: 'ani_one', regions: ['TW', 'HK', 'MO'] },
-  ani_one_asia: { platform: 'ani_one', regions: ['TW', 'HK', 'MO'] },
-  netflix: { platform: 'netflix', regions: [] },
-  disneyplus: { platform: 'disneyplus', regions: [] },
-  crunchyroll: { platform: 'crunchyroll', regions: [] },
+  gamer: { platform: 'bahamut', isTwConfirmed: true },
+  bilibili_hk_mo_tw: { platform: 'bilibili', isTwConfirmed: true },
+  bilibili_tw: { platform: 'bilibili', isTwConfirmed: true },
+  muse_tw: { platform: 'muse_tw', isTwConfirmed: true },
+  ani_one: { platform: 'ani_one', isTwConfirmed: true },
+  ani_one_asia: { platform: 'ani_one', isTwConfirmed: true },
+  netflix: { platform: 'netflix', isTwConfirmed: false },
+  disneyplus: { platform: 'disneyplus', isTwConfirmed: false },
+  crunchyroll: { platform: 'crunchyroll', isTwConfirmed: false },
 }
 
 /** 從 sites 清單找出某個網站的數字 ID，例如 AniList ID；找不到就回傳 null。 */
@@ -34,8 +32,8 @@ function findNumericId(sites, siteName) {
 }
 
 /**
- * 整理一部動畫的平台連結，同平台且同 ID 的資料會合併地區。
- * 例如 gamer（台灣）與 gamer_hk（港澳）的 ID 相同時，會變成一筆三地都能看的連結。
+ * 整理一部動畫的平台連結，同平台且同 ID 的資料只留一筆。
+ * 例如 ani_one 與 ani_one_asia 可能是同一個播放清單。
  */
 function collectLinks(sites) {
   const links = new Map()
@@ -46,18 +44,17 @@ function collectLinks(sites) {
       continue
     }
 
-    const { platform, regions } = allowedSites[site.site]
+    const { platform, isTwConfirmed } = allowedSites[site.site]
     const key = `${platform}|${site.id}`
-    const link = links.get(key) ?? {
-      platform,
-      externalId: site.id,
-      // 只接受 https 開頭的完整網址。
-      customUrl: site.url?.startsWith('https://') ? site.url : null,
-      regions: new Set(),
+    if (!links.has(key)) {
+      links.set(key, {
+        platform,
+        externalId: site.id,
+        // 只接受 https 開頭的完整網址。
+        customUrl: site.url?.startsWith('https://') ? site.url : null,
+        isTwConfirmed,
+      })
     }
-
-    regions.forEach((region) => link.regions.add(region))
-    links.set(key, link)
   }
 
   return [...links.values()]
@@ -101,11 +98,9 @@ export function importItems(database, items) {
   `)
   const saveLink = database.prepare(`
     INSERT INTO anime_streaming_links (
-      anilist_id, platform_id, external_id, custom_url,
-      region_tw, region_hk, region_mo, source
+      anilist_id, platform_id, external_id, custom_url, is_tw_confirmed, source
     ) VALUES (
-      @anilistId, @platformId, @externalId, @customUrl,
-      @regionTw, @regionHk, @regionMo, 'bangumi-data'
+      @anilistId, @platformId, @externalId, @customUrl, @isTwConfirmed, 'bangumi-data'
     )
     ON CONFLICT DO NOTHING
   `)
@@ -165,9 +160,7 @@ export function importItems(database, items) {
           platformId,
           externalId: link.externalId,
           customUrl: link.customUrl,
-          regionTw: link.regions.has('TW') ? 1 : 0,
-          regionHk: link.regions.has('HK') ? 1 : 0,
-          regionMo: link.regions.has('MO') ? 1 : 0,
+          isTwConfirmed: Number(link.isTwConfirmed),
         })
         addedLinkCount += result.changes
       }

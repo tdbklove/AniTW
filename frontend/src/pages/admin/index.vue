@@ -46,7 +46,8 @@ onMounted(load)
 
     <p class="text-body-secondary">
       目前維護過 {{ formatNumber(data.maintainedCount) }} 部動畫，共有
-      {{ formatNumber(data.linkCount) }} 個上架中的平台連結。
+      {{ formatNumber(data.linkCount) }} 個台灣可看的平台連結，另有
+      {{ formatNumber(data.unconfirmedCount) }} 個等你確認台灣能不能看。
     </p>
 
     <h2 class="h5 mt-5 mb-2">備份</h2>

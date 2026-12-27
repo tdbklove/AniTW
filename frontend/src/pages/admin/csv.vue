@@ -15,7 +15,7 @@ const MAX_SHOWN = 100
 
 const typeOptions = {
   anime: '動畫資料（標題、別名、簡介）',
-  links: '平台連結（平台 ID、地區、下架時間）',
+  links: '平台連結（平台 ID、台灣可看、下架時間）',
 }
 const currentSeason = getCurrentSeason()
 const yearOptions = getYearOptions()

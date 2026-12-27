@@ -58,8 +58,6 @@ const genreLabels = {
   Thriller: '驚悚',
 }
 
-export const regionLabels = { TW: '台灣', HK: '香港', MO: '澳門' }
-
 // 找不到對應中文時顯示原本的文字，避免畫面出現空白。
 export const getFormatLabel = (format) => formatLabels[format] ?? format ?? '類型未定'
 export const getStatusLabel = (status) => statusLabels[status] ?? '狀態未定'

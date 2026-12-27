@@ -11,7 +11,6 @@ import ErrorMessage from '../../components/ErrorMessage.vue'
 import ExpiringBadge from '../../components/ExpiringBadge.vue'
 import LinkForm from '../../components/LinkForm.vue'
 import LoadingSpinner from '../../components/LoadingSpinner.vue'
-import RegionMarks from '../../components/RegionMarks.vue'
 import { useAdminAction } from '../../composables/useAdminAction.js'
 import { useApiData } from '../../composables/useApiData.js'
 import { useRouteWatch } from '../../composables/useRouteWatch.js'
@@ -228,8 +227,10 @@ useRouteWatch(
             <strong :class="{ 'text-body-secondary': !link.isAvailable }">
               {{ link.platformName }}
             </strong>
-            <RegionMarks :regions="link.regions" />
-            <span v-if="!link.isAvailable" class="badge text-bg-secondary">已下架</span>
+            <span v-if="!link.isAvailable" class="badge text-bg-secondary">
+              {{ link.isTwConfirmed ? '已下架' : '台灣不能看' }}
+            </span>
+            <span v-else-if="!link.isTwConfirmed" class="badge text-bg-warning">台灣待確認</span>
             <ExpiringBadge v-else-if="link.expireAt" :expire-at="link.expireAt" />
             <span class="badge text-bg-light border fw-normal">
               {{ link.source === 'manual' ? '人工確認' : '自動匯入' }}
@@ -282,7 +283,7 @@ useRouteWatch(
       <details v-if="anime.externalLinks.length > 0" class="mt-3">
         <summary class="py-2">AniList 列出的平台（僅供參考）</summary>
         <p class="small text-body-secondary mb-1">
-          AniList 沒有標明台港澳能不能看，請打開確認後再自行新增。
+          AniList 沒有標明台灣能不能看，請打開確認後再自行新增。
         </p>
         <a
           v-for="link in anime.externalLinks"

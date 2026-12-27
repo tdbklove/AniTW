@@ -3,8 +3,6 @@
 import { createHttpError } from './httpError.js'
 import { toTaiwanTimeText } from './timeHelper.js'
 
-export const REGION_CODES = ['TW', 'HK', 'MO']
-
 // 平台 ID 只允許半形英文、數字、- 和 _，長度 1 到 64。
 const externalIdPattern = /^[A-Za-z0-9_-]{1,64}$/
 
@@ -88,14 +86,6 @@ export function parseText(value, { label, max }) {
 export function parseBoolean(value, label) {
   if (typeof value !== 'boolean') {
     throw createHttpError(400, `${label}必須是「是」或「否」`)
-  }
-  return value
-}
-
-/** 檢查地區清單，例如 ['TW', 'HK']；空陣列代表地區待確認。 */
-export function parseRegions(value) {
-  if (!Array.isArray(value) || value.some((region) => !REGION_CODES.includes(region))) {
-    throw createHttpError(400, '地區只能選擇台灣、香港或澳門')
   }
   return value
 }

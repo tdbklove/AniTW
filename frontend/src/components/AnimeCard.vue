@@ -16,18 +16,11 @@ const platformText = computed(() => {
 
   if (streamingStatus === 'available') {
     // Set 用來去除重複名稱，例如同一平台有國語版與日語版兩個連結。
-    const names = [
-      ...new Set(
-        links
-          .filter((link) => link.regions.includes('TW'))
-          .map((link) => getShortPlatformName(link.platformName)),
-      ),
-    ]
+    const names = [...new Set(links.map((link) => getShortPlatformName(link.platformName)))]
     return names.length > 2 ? `${names[0]}等 ${names.length} 個平台` : names.join('、')
   }
 
   const messages = {
-    region_unconfirmed: '台灣能否觀看待確認',
     none_confirmed: '台灣沒有已知的正版平台',
     unknown: '平台資料整理中',
   }

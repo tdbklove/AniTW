@@ -139,9 +139,7 @@ const reports = {
       { name: '平台名稱', field: 'platformName', parse: parsePlatform },
       { name: '平台 ID', field: 'externalId', parse: parseExternalId, canClear: true },
       { name: '例外網址', field: 'customUrl', parse: linkFieldParsers.customUrl, canClear: true },
-      { name: '台灣', field: 'TW', parse: parseYesNo, format: formatYesNo },
-      { name: '香港', field: 'HK', parse: parseYesNo, format: formatYesNo },
-      { name: '澳門', field: 'MO', parse: parseYesNo, format: formatYesNo },
+      { name: '已確認台灣可看', field: 'isTwConfirmed', parse: parseYesNo, format: formatYesNo },
       { name: '觀看模式', field: 'accessType', parse: linkFieldParsers.accessType, canClear: true },
       {
         name: '下架時間',
@@ -177,16 +175,6 @@ function formatField(column, record) {
     return ''
   }
   return column.format ? column.format(value) : value
-}
-
-/** 把連結的地區陣列拆成三個欄位，並附上報表需要的資料。 */
-function toLinkRecord(link) {
-  return {
-    ...link,
-    TW: link.regions.includes('TW'),
-    HK: link.regions.includes('HK'),
-    MO: link.regions.includes('MO'),
-  }
 }
 
 // ---------- 匯出 ----------
@@ -251,7 +239,7 @@ export async function exportCsv(type, options) {
       continue
     }
 
-    const links = getAdminLinks(anilistId).map(toLinkRecord)
+    const links = getAdminLinks(anilistId)
     for (const link of links) {
       rows.push(createRow(report, link, { ...names, 連結編號: link.id, 版本: link.rowVersion }))
     }
@@ -511,7 +499,7 @@ function applyLinkRow(cells) {
       throw createCellError(getHeader('連結編號'), '找不到這筆連結，請重新下載報表')
     }
     checkVersion(cells, link.rowVersion)
-    record = toLinkRecord(link)
+    record = link
   }
 
   const { values, changes, errors } = compareCells(reports.links, cells, record)
@@ -538,17 +526,12 @@ function applyLinkRow(cells) {
 
 /** 把 CSV 的欄位轉成 linkService 使用的格式。 */
 function toLinkBody(values, record) {
-  const { platformName, TW, HK, MO, ...body } = values
-  // 沒有填寫的地區維持原本設定；新增時視為待確認。
-  const regions = Object.entries({ TW, HK, MO })
-    .filter(([code, value]) => value ?? record?.[code] ?? false)
-    .map(([code]) => code)
-
+  const { platformName, ...body } = values
   if (platformName) {
     body.platformId = getAllPlatforms().find((platform) => platform.name === platformName).id
   }
-  // 新增的連結沒有特別填寫時，預設為上架中。
-  return record ? { ...body, regions } : { isAvailable: true, ...body, regions }
+  // 新增的連結沒有特別填寫時，預設為上架中，但台灣能不能看仍要等站長確認。
+  return record ? body : { isAvailable: true, isTwConfirmed: false, ...body }
 }
 
 /** 逐列檢查並寫入，回傳錯誤與差異。必須在 transaction 裡執行。 */

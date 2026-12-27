@@ -10,12 +10,12 @@ const HOUR_MS = 60 * 60 * 1000
 
 // hours 是距離現在幾小時後下架；負數代表已經過期。
 const demoLinks = [
-  { anilistId: 140960, platform: 'litv', hours: 5, regions: [1, 0, 0] },
-  { anilistId: 154587, platform: 'myvideo', hours: 2 * 24, regions: [1, 0, 0] },
-  { anilistId: 101922, platform: 'linetv', hours: 7 * 24, regions: [1, 1, 1] },
-  { anilistId: 16498, platform: 'litv', hours: 14 * 24, regions: [0, 1, 1] },
-  { anilistId: 113415, platform: 'myvideo', hours: 30 * 24, regions: [1, 0, 0] },
-  { anilistId: 21459, platform: 'linetv', hours: -12, regions: [1, 0, 0] },
+  { anilistId: 140960, platform: 'litv', hours: 5 },
+  { anilistId: 154587, platform: 'myvideo', hours: 2 * 24 },
+  { anilistId: 101922, platform: 'linetv', hours: 7 * 24 },
+  { anilistId: 16498, platform: 'litv', hours: 14 * 24 },
+  { anilistId: 113415, platform: 'myvideo', hours: 30 * 24 },
+  { anilistId: 21459, platform: 'linetv', hours: -12 },
 ]
 
 const removedCount = db
@@ -28,9 +28,9 @@ if (process.argv.includes('--clear')) {
   // 用 SELECT 找出平台與動畫，兩者都存在才會新增。
   const addDemoLink = db.prepare(`
     INSERT INTO anime_streaming_links (
-      anilist_id, platform_id, region_tw, region_hk, region_mo, expire_at, expire_note
+      anilist_id, platform_id, is_tw_confirmed, expire_at, expire_note
     )
-    SELECT anime.anilist_id, platforms.id, ?, ?, ?, ?, ?
+    SELECT anime.anilist_id, platforms.id, 1, ?, ?
     FROM anime, platforms
     WHERE anime.anilist_id = ? AND platforms.short_code = ?
     ON CONFLICT DO NOTHING
@@ -39,13 +39,7 @@ if (process.argv.includes('--clear')) {
   let addedCount = 0
   for (const link of demoLinks) {
     const expireAt = toTaiwanTimeText(new Date(Date.now() + link.hours * HOUR_MS))
-    addedCount += addDemoLink.run(
-      ...link.regions,
-      expireAt,
-      DEMO_NOTE,
-      link.anilistId,
-      link.platform,
-    ).changes
+    addedCount += addDemoLink.run(expireAt, DEMO_NOTE, link.anilistId, link.platform).changes
   }
 
   console.log(`已寫入 ${addedCount} 筆測試資料`)

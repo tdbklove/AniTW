@@ -177,7 +177,7 @@ export async function getAdminAnime(anilistId) {
     manualAliases: aliases.filter((row) => row.source === 'manual').map((row) => row.alias),
     importedAliases: aliases.filter((row) => row.source !== 'manual').map((row) => row.alias),
     links: getAdminLinks(anilistId),
-    // AniList 的外部連結沒有標明台港澳能不能看，只給站長參考。
+    // AniList 的外部連結沒有標明台灣能不能看，只給站長參考。
     externalLinks: (media?.externalLinks ?? [])
       .filter((link) => link.type === 'STREAMING' && link.url)
       .map((link) => ({ site: link.site, url: link.url, language: link.language })),

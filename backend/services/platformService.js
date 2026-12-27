@@ -2,24 +2,18 @@
 
 import { db } from '../db/database.js'
 import { createHttpError } from '../utils/httpError.js'
-import {
-  parseBoolean,
-  parseChoice,
-  parseRegions,
-  parseText,
-  parseUrl,
-} from '../utils/validators.js'
+import { parseBoolean, parseChoice, parseText, parseUrl } from '../utils/validators.js'
 
 const colorOptions = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark']
 
 const findAllPlatforms = db.prepare('SELECT * FROM platforms ORDER BY sort_order, id')
 const insertPlatform = db.prepare(`
   INSERT INTO platforms (
-    name, short_code, color, default_region_tw, default_region_hk, default_region_mo,
+    name, short_code, color,
     watch_url_template, id_hint, search_url_template, notice_url, notice_note,
     sort_order, is_active
   ) VALUES (
-    @name, @shortCode, @color, @regionTw, @regionHk, @regionMo,
+    @name, @shortCode, @color,
     @watchUrlTemplate, @idHint, @searchUrlTemplate, @noticeUrl, @noticeNote,
     @sortOrder, @isActive
   )
@@ -28,7 +22,6 @@ const insertPlatform = db.prepare(`
 const updatePlatform = db.prepare(`
   UPDATE platforms SET
     name = @name, color = @color,
-    default_region_tw = @regionTw, default_region_hk = @regionHk, default_region_mo = @regionMo,
     watch_url_template = @watchUrlTemplate, id_hint = @idHint,
     search_url_template = @searchUrlTemplate,
     notice_url = @noticeUrl, notice_note = @noticeNote,
@@ -43,11 +36,6 @@ export function getAllPlatforms() {
     name: platform.name,
     shortCode: platform.short_code,
     color: platform.color,
-    defaultRegions: [
-      platform.default_region_tw && 'TW',
-      platform.default_region_hk && 'HK',
-      platform.default_region_mo && 'MO',
-    ].filter(Boolean),
     watchUrlTemplate: platform.watch_url_template,
     idHint: platform.id_hint,
     searchUrlTemplate: platform.search_url_template,
@@ -77,13 +65,9 @@ function validatePlatform(body) {
     throw createHttpError(400, '排序必須是整數')
   }
 
-  const regions = parseRegions(body.defaultRegions)
   return {
     name,
     color: parseChoice(body.color, { label: '顏色', allowed: colorOptions }),
-    regionTw: Number(regions.includes('TW')),
-    regionHk: Number(regions.includes('HK')),
-    regionMo: Number(regions.includes('MO')),
     watchUrlTemplate: parseTemplate(body.watchUrlTemplate, '觀看網址範本', '{id}'),
     idHint: parseText(body.idHint, { label: 'ID 填寫提示', max: 300 }),
     searchUrlTemplate: parseTemplate(body.searchUrlTemplate, '搜尋網址範本', '{keyword}'),

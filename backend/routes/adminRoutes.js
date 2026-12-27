@@ -77,7 +77,14 @@ adminRoutes.get('/overview', async (request, response) => {
           UNION
           SELECT anilist_id FROM anime_streaming_links WHERE source = 'manual'
         )) AS maintainedCount,
-        (SELECT COUNT(*) FROM anime_streaming_links WHERE is_available = 1) AS linkCount,
+        (SELECT COUNT(*) FROM anime_streaming_links AS links
+          JOIN platforms ON platforms.id = links.platform_id
+          WHERE links.is_available = 1 AND links.is_tw_confirmed = 1
+            AND platforms.is_active = 1) AS linkCount,
+        (SELECT COUNT(*) FROM anime_streaming_links AS links
+          JOIN platforms ON platforms.id = links.platform_id
+          WHERE links.is_available = 1 AND links.is_tw_confirmed = 0
+            AND platforms.is_active = 1) AS unconfirmedCount,
         (SELECT COUNT(*) FROM anime_streaming_links
           WHERE is_available = 1 AND expire_at > @now AND expire_at <= @soon) AS expiringCount,
         (SELECT COUNT(*) FROM anime_reports WHERE status = 'open') AS openReportCount

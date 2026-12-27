@@ -12,14 +12,12 @@ function googleSiteSearch(domain) {
   return `https://www.google.com/search?q=site:${domain}+{keyword}`
 }
 
-// regions 是「後台新增連結時預先勾選的地區」，不代表每部作品都能在該地區觀看。
 // noticeUrl 留空代表還沒確認官方公告頁，之後由站長在後台補上。
 const defaultPlatforms = [
   {
     name: '巴哈姆特動畫瘋',
     shortCode: 'bahamut',
     color: 'info',
-    regions: ['TW'],
     watchUrlTemplate: 'https://acg.gamer.com.tw/acgDetail.php?s={id}',
     idHint: '巴哈作品頁網址 acgDetail.php?s= 後面的數字，不是影片網址的 sn。',
     searchUrlTemplate: 'https://ani.gamer.com.tw/search.php?keyword={keyword}',
@@ -29,7 +27,6 @@ const defaultPlatforms = [
     name: 'bilibili（嗶哩嗶哩）',
     shortCode: 'bilibili',
     color: 'primary',
-    regions: ['TW', 'HK', 'MO'],
     watchUrlTemplate: 'https://www.bilibili.com/bangumi/media/md{id}/',
     idHint: '番劇介紹頁網址 media/md 後面的數字，只填數字。僅收錄標註「僅限港澳台」的正版番劇。',
     searchUrlTemplate: 'https://search.bilibili.com/bangumi?keyword={keyword}',
@@ -39,27 +36,15 @@ const defaultPlatforms = [
     name: '木棉花 Muse TW（YT）',
     shortCode: 'muse_tw',
     color: 'danger',
-    regions: ['TW'],
     watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
     idHint: 'YouTube 播放清單網址 list= 後面的文字。',
     searchUrlTemplate: 'https://www.youtube.com/@MuseTW/search?query={keyword}',
     noticeNote: '木棉花官方 FB／YouTube 頻道社群貼文',
   },
   {
-    name: '木棉花 Muse HK（YT）',
-    shortCode: 'muse_hk',
-    color: 'danger',
-    regions: ['HK', 'MO'],
-    watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
-    idHint: 'YouTube 播放清單網址 list= 後面的文字。',
-    searchUrlTemplate: 'https://www.youtube.com/@MuseHK/search?query={keyword}',
-    noticeNote: '木棉花香港官方社群／YouTube 頻道貼文',
-  },
-  {
     name: '羚邦 Ani-One 中文（YT）',
     shortCode: 'ani_one',
     color: 'danger',
-    regions: ['TW', 'HK', 'MO'],
     watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
     idHint: 'YouTube 播放清單網址 list= 後面的文字。',
     searchUrlTemplate: 'https://www.youtube.com/@AniOneAnime/search?query={keyword}',
@@ -69,7 +54,6 @@ const defaultPlatforms = [
     name: 'Netflix',
     shortCode: 'netflix',
     color: 'dark',
-    regions: ['TW', 'HK', 'MO'],
     watchUrlTemplate: 'https://www.netflix.com/title/{id}',
     idHint: '作品頁網址 title/ 後面的數字。',
     searchUrlTemplate: 'https://www.netflix.com/search?q={keyword}',
@@ -80,7 +64,6 @@ const defaultPlatforms = [
     name: 'Disney+',
     shortCode: 'disneyplus',
     color: 'primary',
-    regions: ['TW', 'HK', 'MO'],
     watchUrlTemplate: 'https://www.disneyplus.com/browse/entity-{id}',
     idHint: '作品頁網址 entity- 後面的整串文字（含連字號）。',
     searchUrlTemplate: googleSiteSearch('www.disneyplus.com'),
@@ -89,8 +72,9 @@ const defaultPlatforms = [
   {
     name: 'Crunchyroll',
     shortCode: 'crunchyroll',
+    // 還不確定台灣能不能看，所以先停用；需要時可以在後台啟用。
+    isActive: false,
     color: 'warning',
-    regions: [],
     watchUrlTemplate: 'https://www.crunchyroll.com/series/{id}',
     idHint: '作品頁網址 series/ 後面的英數字。',
     searchUrlTemplate: 'https://www.crunchyroll.com/search?q={keyword}',
@@ -100,7 +84,6 @@ const defaultPlatforms = [
     name: 'MyVideo',
     shortCode: 'myvideo',
     color: 'warning',
-    regions: ['TW'],
     watchUrlTemplate: 'https://www.myvideo.net.tw/details/3/{id}',
     idHint: '作品頁網址 details/3/ 後面的數字。',
     searchUrlTemplate: 'https://www.myvideo.net.tw/search/?q={keyword}',
@@ -110,7 +93,6 @@ const defaultPlatforms = [
     name: 'friDay影音',
     shortCode: 'friday',
     color: 'danger',
-    regions: ['TW'],
     watchUrlTemplate: 'https://video.friday.tw/anime/detail/{id}',
     idHint: '作品頁網址 detail/ 後面的數字。',
     searchUrlTemplate: 'https://video.friday.tw/search/{keyword}',
@@ -120,7 +102,6 @@ const defaultPlatforms = [
     name: 'Hami Video',
     shortCode: 'hami',
     color: 'success',
-    regions: ['TW'],
     watchUrlTemplate: 'https://hamivideo.hinet.net/product/{id}.do',
     idHint: '作品頁網址 product/ 與 .do 中間的數字。',
     searchUrlTemplate: 'https://hamivideo.hinet.net/search.do?keyword={keyword}',
@@ -130,7 +111,6 @@ const defaultPlatforms = [
     name: 'LINE TV',
     shortCode: 'linetv',
     color: 'success',
-    regions: ['TW'],
     watchUrlTemplate: 'https://www.linetv.tw/drama/{id}',
     idHint: '作品頁網址 drama/ 後面的數字。',
     searchUrlTemplate: googleSiteSearch('www.linetv.tw'),
@@ -140,7 +120,6 @@ const defaultPlatforms = [
     name: 'CATCHPLAY+',
     shortCode: 'catchplay',
     color: 'dark',
-    regions: ['TW'],
     watchUrlTemplate: 'https://www.catchplay.com/tw/video/{id}',
     idHint: '作品頁網址 video/ 後面的整串文字。',
     searchUrlTemplate: googleSiteSearch('www.catchplay.com/tw'),
@@ -150,7 +129,6 @@ const defaultPlatforms = [
     name: '愛奇藝 iQIYI 國際版',
     shortCode: 'iqiyi',
     color: 'success',
-    regions: ['TW', 'HK', 'MO'],
     watchUrlTemplate: 'https://www.iq.com/album/{id}',
     idHint: '作品頁網址 album/ 後面的文字。',
     searchUrlTemplate: 'https://www.iq.com/search?query={keyword}',
@@ -160,7 +138,6 @@ const defaultPlatforms = [
     name: 'LiTV',
     shortCode: 'litv',
     color: 'secondary',
-    regions: ['TW'],
     watchUrlTemplate: 'https://www.litv.tv/anime/watch/{id}',
     idHint: '作品頁網址 watch/ 後面的文字。',
     searchUrlTemplate: googleSiteSearch('www.litv.tv'),
@@ -178,14 +155,12 @@ export function seedPlatforms(db) {
   const insertPlatform = db.prepare(`
     INSERT OR IGNORE INTO platforms (
       name, short_code, color,
-      default_region_tw, default_region_hk, default_region_mo,
       watch_url_template, id_hint, search_url_template,
-      notice_url, notice_note, sort_order
+      notice_url, notice_note, sort_order, is_active
     ) VALUES (
       @name, @shortCode, @color,
-      @regionTw, @regionHk, @regionMo,
       @watchUrlTemplate, @idHint, @searchUrlTemplate,
-      @noticeUrl, @noticeNote, @sortOrder
+      @noticeUrl, @noticeNote, @sortOrder, @isActive
     )
   `)
 
@@ -198,10 +173,6 @@ export function seedPlatforms(db) {
         name: platform.name,
         shortCode: platform.shortCode,
         color: platform.color,
-        // SQLite 沒有布林值，所以用 1 代表是、0 代表否。
-        regionTw: platform.regions.includes('TW') ? 1 : 0,
-        regionHk: platform.regions.includes('HK') ? 1 : 0,
-        regionMo: platform.regions.includes('MO') ? 1 : 0,
         watchUrlTemplate: platform.watchUrlTemplate,
         idHint: platform.idHint,
         searchUrlTemplate: platform.searchUrlTemplate,
@@ -209,6 +180,8 @@ export function seedPlatforms(db) {
         noticeNote: platform.noticeNote,
         // 用 10、20、30 編號，之後想在中間插入平台時比較方便。
         sortOrder: (index + 1) * 10,
+        // SQLite 沒有布林值，所以用 1 代表是、0 代表否；沒有特別寫的平台都是啟用。
+        isActive: platform.isActive === false ? 0 : 1,
       })
       addedCount += result.changes
     })

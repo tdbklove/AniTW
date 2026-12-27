@@ -1,5 +1,5 @@
 <script setup>
-// 下架倒數專區，網址是 /expiring?platformId=1&region=TW，依到期時間由近到遠排序。
+// 下架倒數專區，網址是 /expiring?platformId=1，依到期時間由近到遠排序。
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ErrorMessage from '../components/ErrorMessage.vue'
@@ -9,7 +9,6 @@ import { useApiData } from '../composables/useApiData.js'
 import { usePageTitle } from '../composables/usePageTitle.js'
 import { useRouteWatch } from '../composables/useRouteWatch.js'
 import { getJson } from '../services/apiClient.js'
-import { regionLabels } from '../utils/textHelper.js'
 
 usePageTitle('下架倒數')
 
@@ -19,9 +18,8 @@ const router = useRouter()
 // 空字串代表「全部」，getJson 會自動略過。
 const filters = computed(() => ({
   platformId: String(route.query.platformId ?? ''),
-  region: String(route.query.region ?? ''),
 }))
-const hasFilter = computed(() => filters.value.platformId !== '' || filters.value.region !== '')
+const hasFilter = computed(() => filters.value.platformId !== '')
 
 const { data, isLoading, errorMessage, load } = useApiData(() =>
   getJson('/api/anime/expiring', filters.value),
@@ -58,19 +56,6 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
         >
           {{ platform.name }}
         </option>
-      </select>
-    </div>
-
-    <div class="col-12 col-md-4 col-lg-3">
-      <label class="form-label" for="expiring-region">地區</label>
-      <select
-        id="expiring-region"
-        class="form-select"
-        :value="filters.region"
-        @change="updateFilter('region', $event.target.value)"
-      >
-        <option value="">全部地區</option>
-        <option v-for="(label, code) in regionLabels" :key="code" :value="code">{{ label }}</option>
       </select>
     </div>
   </form>

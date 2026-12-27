@@ -4,6 +4,7 @@
 
 import Database from 'better-sqlite3'
 import { fileURLToPath } from 'node:url'
+import { removeRegions } from './removeRegions.js'
 
 // 用這個檔案的位置計算資料庫路徑，不論從哪個資料夾啟動都會找到同一個檔案。
 const databasePath = fileURLToPath(new URL('./anitw.db', import.meta.url))
@@ -16,9 +17,6 @@ CREATE TABLE IF NOT EXISTS platforms (
   name TEXT NOT NULL UNIQUE,           -- 平台名稱，例如「巴哈姆特動畫瘋」
   short_code TEXT NOT NULL UNIQUE,     -- 簡稱代碼，例如「bahamut」「bilibili」，匯入程式用它找平台
   color TEXT NOT NULL DEFAULT 'primary', -- Bootstrap 按鈕顏色（primary/danger/info/dark）
-  default_region_tw INTEGER NOT NULL DEFAULT 0 CHECK (default_region_tw IN (0,1)), -- 後台新增連結時預先勾選台灣
-  default_region_hk INTEGER NOT NULL DEFAULT 0 CHECK (default_region_hk IN (0,1)), -- 預先勾選香港
-  default_region_mo INTEGER NOT NULL DEFAULT 0 CHECK (default_region_mo IN (0,1)), -- 預先勾選澳門
   watch_url_template TEXT,             -- URL 拼接範本，例如 https://acg.gamer.com.tw/acgDetail.php?s={id}
   id_hint TEXT,                        -- 後台填寫提示，告訴站長 ID 要從網址哪裡找
   search_url_template TEXT,            -- 找不到連結時的搜尋網址，例如 https://...kw={keyword}
@@ -72,9 +70,7 @@ CREATE TABLE IF NOT EXISTS anime_streaming_links (
   platform_id INTEGER NOT NULL,        -- 對應 platforms.id
   external_id TEXT,                    -- 該動畫在此平台的 ID（用來套進 watch_url_template）
   custom_url TEXT,                     -- 例外用的完整網址（有填寫時優先使用，可留空）
-  region_tw INTEGER NOT NULL DEFAULT 0 CHECK (region_tw IN (0,1)), -- 1=台灣可看
-  region_hk INTEGER NOT NULL DEFAULT 0 CHECK (region_hk IN (0,1)), -- 1=香港可看
-  region_mo INTEGER NOT NULL DEFAULT 0 CHECK (region_mo IN (0,1)), -- 1=澳門可看；三欄都是 0 代表地區待確認
+  is_tw_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_tw_confirmed IN (0,1)), -- 1=已確認台灣可看, 0=待確認（只在後台顯示）
   access_type TEXT CHECK (access_type IN ('免費','免費含廣告','會員搶先','訂閱','單集購買')), -- 空白=待確認
   note TEXT,                           -- 前台觀看備註（例：需大會員）
   source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','bangumi-data')), -- 站長編輯過就改為 manual
@@ -98,11 +94,8 @@ CREATE TABLE IF NOT EXISTS anime_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   anilist_id INTEGER NOT NULL,         -- 回報哪一部動畫
   platform_id INTEGER,                 -- 回報哪個平台（只有 info 類型留空）
-  report_type TEXT NOT NULL CHECK (report_type IN ('link_broken','removed','wrong_id','missing_platform','region','info')),
+  report_type TEXT NOT NULL CHECK (report_type IN ('link_broken','removed','wrong_id','missing_platform','tw_unavailable','info')),
   suggested_external_id TEXT,          -- 訪客建議的正確 ID（只有 wrong_id 使用）
-  suggested_region_tw INTEGER CHECK (suggested_region_tw IN (0,1)), -- 訪客勾選台灣（只有 region 使用）
-  suggested_region_hk INTEGER CHECK (suggested_region_hk IN (0,1)), -- 訪客勾選香港（只有 region 使用）
-  suggested_region_mo INTEGER CHECK (suggested_region_mo IN (0,1)), -- 訪客勾選澳門（只有 region 使用）
   info_field TEXT CHECK (info_field IN ('title','synopsis','cover','air_date')), -- 哪一項有誤（只有 info 使用）
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')), -- 未處理／已處理／不需處理
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, -- 回報時間（UTC，顯示時轉台灣時間）
@@ -114,11 +107,7 @@ CREATE TABLE IF NOT EXISTS anime_reports (
   CHECK ((report_type = 'info') = (info_field IS NOT NULL)),
   CHECK ((report_type = 'wrong_id') = (suggested_external_id IS NOT NULL)),
   CHECK (suggested_external_id IS NULL OR (length(suggested_external_id) BETWEEN 1 AND 64
-    AND suggested_external_id NOT GLOB '*[^A-Za-z0-9_-]*')),
-  CHECK ((report_type = 'region') = (suggested_region_tw IS NOT NULL)),
-  CHECK ((suggested_region_tw IS NULL) = (suggested_region_hk IS NULL)
-    AND (suggested_region_tw IS NULL) = (suggested_region_mo IS NULL)),
-  CHECK (suggested_region_tw IS NULL OR suggested_region_tw + suggested_region_hk + suggested_region_mo > 0)
+    AND suggested_external_id NOT GLOB '*[^A-Za-z0-9_-]*'))
 );
 CREATE INDEX IF NOT EXISTS idx_reports_group ON anime_reports (status, anilist_id, platform_id, report_type);
 
@@ -146,6 +135,7 @@ export function openDatabase(filePath) {
   connection.pragma('journal_mode = WAL')
 
   connection.exec(createTablesSql)
+  removeRegions(connection, createTablesSql)
   return connection
 }
 
