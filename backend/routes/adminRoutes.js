@@ -13,10 +13,11 @@ import {
   saveStreamingStatus,
   suggestAnime,
 } from '../services/adminAnimeService.js'
+import { applyCsv, exportCsv, previewCsv } from '../services/csvService.js'
 import { createLink, deleteLink, getLinksWithExpiry, updateLink } from '../services/linkService.js'
 import { createPlatform, getAllPlatforms, savePlatform } from '../services/platformService.js'
 import { getReportGroups, saveReportStatus } from '../services/reportService.js'
-import { getTodoList } from '../services/todoService.js'
+import { getTodoList, issueCodes, MAX_POPULAR_PAGE } from '../services/todoService.js'
 import { createHttpError } from '../utils/httpError.js'
 import { getCurrentSeason, toTaiwanTimeText } from '../utils/timeHelper.js'
 import { parseChoice, parseInteger } from '../utils/validators.js'
@@ -98,33 +99,43 @@ adminRoutes.get('/overview', async (request, response) => {
   response.json({ ...counts, todo })
 })
 
-// 待補清單：?scope=season&year=2026&season=FALL&page=1，或 ?scope=popular&page=1
-adminRoutes.get('/todo', async (request, response) => {
+/**
+ * 檢查「範圍、年份、季度」，待補清單與 CSV 匯出共用。
+ * @param {object} query 網址參數
+ * @param {string[]} allowedScopes 允許的範圍
+ */
+function parseScope(query, allowedScopes) {
   const current = getCurrentSeason()
-  const scope = parseChoice(request.query.scope, {
+  const scope = parseChoice(query.scope, {
     label: '檢查範圍',
-    allowed: ['season', 'popular'],
+    allowed: allowedScopes,
     defaultValue: 'season',
   })
-  const year = parseInteger(request.query.year, {
+  const year = parseInteger(query.year, {
     label: '年份',
     min: 1990,
     max: current.year + 1,
     defaultValue: current.year,
   })
-  const season = parseChoice(request.query.season, {
+  const season = parseChoice(query.season, {
     label: '季度',
     allowed: ['WINTER', 'SPRING', 'SUMMER', 'FALL'],
     defaultValue: current.season,
   })
+  return { scope, year, season }
+}
+
+// 待補清單：?scope=season&year=2026&season=FALL&page=1，或 ?scope=popular&page=1
+adminRoutes.get('/todo', async (request, response) => {
+  const filters = parseScope(request.query, ['season', 'popular'])
   const page = parseInteger(request.query.page, {
     label: '頁碼',
     min: 1,
-    max: scope === 'popular' ? 2 : 20,
+    max: filters.scope === 'popular' ? MAX_POPULAR_PAGE : 20,
     defaultValue: 1,
   })
 
-  response.json(await getTodoList({ scope, year, season, page }))
+  response.json(await getTodoList({ ...filters, page }))
 })
 
 // 模糊關鍵字建議：?q=間諜
@@ -183,6 +194,50 @@ adminRoutes.get('/reports', (request, response) => {
 adminRoutes.put('/reports/status', readBody, (request, response) => {
   saveReportStatus(request.body)
   response.json({ message: '已更新' })
+})
+
+// CSV 批次修改：type 是 anime（動畫資料）或 links（平台連結）
+function parseCsvType(request) {
+  return parseChoice(request.params.type, { label: '報表類型', allowed: ['anime', 'links'] })
+}
+
+// 直接收下檔案的原始內容（位元組），才能檢查編碼是不是 UTF-8。
+const readCsvFile = [
+  express.raw({ type: 'text/csv', limit: '2mb' }),
+  (request, response, next) => {
+    if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
+      throw createHttpError(400, '請選擇有內容的 CSV 檔案')
+    }
+    next()
+  },
+]
+
+// 下載：?scope=season&year=2026&season=FALL&pages=1&issue=missing_title
+adminRoutes.get('/csv/:type', async (request, response) => {
+  const type = parseCsvType(request)
+  const { query } = request
+  const csvText = await exportCsv(type, {
+    ...parseScope(query, ['season', 'popular', 'maintained']),
+    // 每頁 50 部，依人氣排序
+    pages: parseInteger(query.pages, { label: '頁數', min: 1, max: 20, defaultValue: 1 }),
+    // any 代表有任何一種問題就列出；all 代表不篩選
+    issue: parseChoice(query.issue, {
+      label: '問題',
+      allowed: ['all', 'any', ...issueCodes],
+      defaultValue: 'all',
+    }),
+  })
+  response.type('text/csv').send(csvText)
+})
+
+// 預覽：只檢查與比對，不會寫入資料
+adminRoutes.post('/csv/:type/preview', readCsvFile, (request, response) => {
+  response.json(previewCsv(parseCsvType(request), request.body))
+})
+
+// 套用：重新檢查一次，全部正確才會寫入
+adminRoutes.post('/csv/:type/import', readCsvFile, async (request, response) => {
+  response.json(await applyCsv(parseCsvType(request), request.body))
 })
 
 // 平台規則

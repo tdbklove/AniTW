@@ -6,7 +6,6 @@ import { toTaiwanTimeText } from '../utils/timeHelper.js'
 import {
   isValidExternalId,
   parseBoolean,
-  parseChoice,
   parseExpireAt,
   parseRegions,
   parseText,
@@ -15,6 +14,28 @@ import {
 import { chooseTitle, getLocalAnime, getRegions } from './animeData.js'
 
 const accessTypes = ['免費', '免費含廣告', '會員搶先', '訂閱', '單集購買']
+
+// 每個欄位的檢查規則，後台表單與 CSV 批次修改共用。
+export const linkFieldParsers = {
+  externalId(value) {
+    const externalId = parseText(value, { label: '平台 ID', max: 64 })
+    if (externalId && !isValidExternalId(externalId)) {
+      throw createHttpError(400, '平台 ID 只能輸入英文、數字、- 和 _')
+    }
+    return externalId
+  },
+  customUrl: (value) => parseUrl(value, '例外網址'),
+  accessType(value) {
+    const accessType = parseText(value, { label: '觀看模式', max: 20 })
+    if (accessType && !accessTypes.includes(accessType)) {
+      throw createHttpError(400, `觀看模式只能填寫：${accessTypes.join('、')}`)
+    }
+    return accessType
+  },
+  note: (value) => parseText(value, { label: '觀看備註', max: 200 }),
+  expireAt: parseExpireAt,
+  expireNote: (value) => parseText(value, { label: '下架備註', max: 200 }),
+}
 
 const linkQuery = `
   SELECT links.*, platforms.name AS platform_name
@@ -70,7 +91,14 @@ function formatAdminLink(link) {
     isAvailable: link.is_available === 1,
     source: link.source,
     verifiedAt: link.verified_at,
+    rowVersion: link.row_version,
   }
+}
+
+/** 用連結編號取得一筆連結，不存在時回傳 null。 */
+export function getAdminLink(linkId) {
+  const link = findLink.get(linkId)
+  return link ? formatAdminLink(link) : null
 }
 
 /** 取得一部動畫的所有連結，包含已下架的。 */
@@ -99,28 +127,18 @@ function validateLink(link) {
     throw createHttpError(400, '請選擇平台')
   }
 
-  const externalId = parseText(link.externalId, { label: '平台 ID', max: 64 })
-  if (externalId && !isValidExternalId(externalId)) {
-    throw createHttpError(400, '平台 ID 只能輸入英文、數字、- 和 _')
-  }
-
-  const accessType = parseText(link.accessType, { label: '觀看模式', max: 20 })
-  if (accessType) {
-    parseChoice(accessType, { label: '觀看模式', allowed: accessTypes })
-  }
-
   const regions = parseRegions(link.regions)
   return {
     platformId: link.platformId,
-    externalId,
-    customUrl: parseUrl(link.customUrl, '例外網址'),
+    externalId: linkFieldParsers.externalId(link.externalId),
+    customUrl: linkFieldParsers.customUrl(link.customUrl),
     regionTw: Number(regions.includes('TW')),
     regionHk: Number(regions.includes('HK')),
     regionMo: Number(regions.includes('MO')),
-    accessType,
-    note: parseText(link.note, { label: '觀看備註', max: 200 }),
-    expireAt: parseExpireAt(link.expireAt),
-    expireNote: parseText(link.expireNote, { label: '下架備註', max: 200 }),
+    accessType: linkFieldParsers.accessType(link.accessType),
+    note: linkFieldParsers.note(link.note),
+    expireAt: linkFieldParsers.expireAt(link.expireAt),
+    expireNote: linkFieldParsers.expireNote(link.expireNote),
     isAvailable: Number(parseBoolean(link.isAvailable, '上架中')),
     // 站長儲存就代表剛確認過，記下台灣時間的今天。
     verifiedAt: toTaiwanTimeText(new Date()).slice(0, 10),

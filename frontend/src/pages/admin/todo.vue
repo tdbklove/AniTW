@@ -9,7 +9,7 @@ import LoadingSpinner from '../../components/LoadingSpinner.vue'
 import { useAdminAction } from '../../composables/useAdminAction.js'
 import { usePagedAnime } from '../../composables/usePagedAnime.js'
 import { useRouteWatch } from '../../composables/useRouteWatch.js'
-import { adminApi } from '../../services/adminApi.js'
+import { adminApi, downloadCsv } from '../../services/adminApi.js'
 import { issueLabels } from '../../utils/adminHelper.js'
 import { getCurrentSeason, getYearOptions, seasonOptions } from '../../utils/seasonHelper.js'
 
@@ -66,6 +66,20 @@ async function confirmNoPlatform(item) {
     )
     items.value = items.value.filter((other) => other.issues.length > 0)
   }
+}
+
+/** 下載目前看到的範圍與問題，填完可以到 CSV 頁面上傳。 */
+function download(type) {
+  action.run(
+    () =>
+      downloadCsv(type, {
+        ...(filters.value.scope === 'season' ? filters.value : { scope: 'popular' }),
+        // 每頁檢查 50 部，換算目前已經載入幾頁。
+        pages: Math.ceil(checkedCount.value / 50),
+        issue: activeIssue.value || 'any',
+      }),
+    '已下載 CSV，填完後到「CSV 批次修改」上傳',
+  )
 }
 
 useRouteWatch(() => JSON.stringify(filters.value), reload)
@@ -141,6 +155,24 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
   <p v-if="checkedCount > 0" role="status">
     已完成 {{ checkedCount - items.length }}／{{ checkedCount }} 部，依人氣排序。
   </p>
+  <div v-if="shownItems.length > 0" class="d-flex flex-wrap gap-2 mb-3">
+    <button
+      class="btn btn-outline-primary btn-sm"
+      type="button"
+      :disabled="action.isSaving.value"
+      @click="download('anime')"
+    >
+      下載動畫資料 CSV
+    </button>
+    <button
+      class="btn btn-outline-primary btn-sm"
+      type="button"
+      :disabled="action.isSaving.value"
+      @click="download('links')"
+    >
+      下載平台連結 CSV
+    </button>
+  </div>
   <ActionMessage :success="action.successMessage.value" :error="action.errorMessage.value" />
 
   <table v-if="shownItems.length > 0" class="table stack-table align-middle">

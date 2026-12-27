@@ -11,6 +11,13 @@ import { getAdminLinks } from './linkService.js'
 
 const MAX_SUGGESTIONS = 15
 
+// 每個欄位的檢查規則，後台表單與 CSV 批次修改共用。
+export const animeFieldParsers = {
+  titleZh: (value) => parseText(value, { label: '繁中標題', max: 200 }),
+  synopsisZh: (value) => parseText(value, { label: '繁中簡介', max: 5000 }),
+  adminNote: (value) => parseText(value, { label: '內部備註', max: 1000 }),
+}
+
 const findOverride = db.prepare('SELECT * FROM anime_overrides WHERE anilist_id = ?')
 const findAliases = db.prepare(
   'SELECT alias, source FROM anime_aliases WHERE anilist_id = ? ORDER BY rowid',
@@ -177,6 +184,46 @@ export async function getAdminAnime(anilistId) {
   }
 }
 
+/** 取得 CSV 需要的人工資料；沒有編輯過的動畫，版本是 0。 */
+export function getCsvAnime(anilistId) {
+  const override = findOverride.get(anilistId)
+  return {
+    titleZh: override?.title_zh ?? null,
+    synopsisZh: override?.synopsis_zh ?? null,
+    adminNote: override?.admin_note ?? null,
+    noTwPlatform: Boolean(override?.no_tw_platform_confirmed_at),
+    aliases: findAliases.all(anilistId).map((row) => row.alias),
+    rowVersion: override?.row_version ?? 0,
+  }
+}
+
+/**
+ * 套用 CSV 的一列修改，沒有列出的欄位維持原本內容。內容必須先由 csvService 檢查過。
+ * @param {number} anilistId AniList ID
+ * @param {object} changes 只包含有改變的欄位；newAliases 是要新增的別名清單
+ */
+export function updateAnimeFromCsv(anilistId, changes) {
+  const { newAliases = [], noTwPlatform, ...fields } = changes
+  const override = findOverride.get(anilistId)
+
+  db.transaction(() => {
+    // 就算只新增別名也會執行，這樣版本才會加 1，舊的 CSV 就不能再套用。
+    saveOverride.run({
+      anilistId,
+      bangumiId: override?.bangumi_id ?? null,
+      titleZh: override?.title_zh ?? null,
+      synopsisZh: override?.synopsis_zh ?? null,
+      isFeatured: override?.is_featured ?? 0,
+      adminNote: override?.admin_note ?? null,
+      ...fields,
+    })
+    newAliases.forEach((alias) => insertAlias.run(anilistId, alias))
+    if (noTwPlatform !== undefined) {
+      saveStreamingStatus(anilistId, { noTwPlatform })
+    }
+  })()
+}
+
 /** 把「甲,乙，丙」拆成不重複的別名清單。 */
 function parseAliases(value) {
   const text = parseText(value, { label: '別名', max: 2000 }) ?? ''
@@ -205,10 +252,10 @@ export function saveAnimeOverride(anilistId, body) {
   const values = {
     anilistId,
     bangumiId,
-    titleZh: parseText(body.titleZh, { label: '繁中標題', max: 200 }),
-    synopsisZh: parseText(body.synopsisZh, { label: '繁中簡介', max: 5000 }),
+    titleZh: animeFieldParsers.titleZh(body.titleZh),
+    synopsisZh: animeFieldParsers.synopsisZh(body.synopsisZh),
     isFeatured: Number(parseBoolean(body.isFeatured, '首頁精選')),
-    adminNote: parseText(body.adminNote, { label: '內部備註', max: 1000 }),
+    adminNote: animeFieldParsers.adminNote(body.adminNote),
   }
   const aliases = parseAliases(body.aliases)
 

@@ -9,8 +9,15 @@ import { getAdminLinks } from './linkService.js'
 import { getAllPlatforms } from './platformService.js'
 
 const PAGE_SIZE = 50
+export const issueCodes = [
+  'missing_title',
+  'missing_platform',
+  'region_unconfirmed',
+  'link_expired',
+  'needs_recheck',
+]
 // 歷年人氣只檢查前 100 部，也就是 2 頁。
-const MAX_POPULAR_PAGE = 2
+export const MAX_POPULAR_PAGE = 2
 const RECHECK_AFTER_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -19,7 +26,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * @param {object} anime 本地資料庫的動畫
  * @returns {string[]} 問題代碼，空陣列代表不需要處理
  */
-function findIssues(anime) {
+export function findIssues(anime) {
   const issues = []
   const status = getStreamingStatus(anime, getAvailableLinks(anime.anilist_id, ''))
   const now = toTaiwanTimeText(new Date())
@@ -51,6 +58,22 @@ function findIssues(anime) {
 }
 
 /**
+ * 取得一頁要檢查的動畫，參數和 getTodoList 相同。CSV 匯出也會使用。
+ * @returns {Promise<{ anilistIds: number[], hasNextPage: boolean }>}
+ */
+export async function getAnimeInScope({ scope, year, season, page }) {
+  const { media, hasNextPage } =
+    scope === 'season'
+      ? await getSeasonAnime({ year, season, sort: 'popularity', page, perPage: PAGE_SIZE })
+      : await getAllTimeRanking({ type: 'popularity', page, perPage: PAGE_SIZE })
+
+  return {
+    anilistIds: media.map((item) => item.id),
+    hasNextPage: hasNextPage && (scope === 'season' || page < MAX_POPULAR_PAGE),
+  }
+}
+
+/**
  * 取得一頁待補清單。
  * @param {object} options
  * @param {string} options.scope season（單一季度）或 popular（歷年人氣）
@@ -59,10 +82,7 @@ function findIssues(anime) {
  * @param {number} options.page 第幾頁，每頁檢查 50 部
  */
 export async function getTodoList({ scope, year, season, page }) {
-  const { media, hasNextPage } =
-    scope === 'season'
-      ? await getSeasonAnime({ year, season, sort: 'popularity', page, perPage: PAGE_SIZE })
-      : await getAllTimeRanking({ type: 'popularity', page, perPage: PAGE_SIZE })
+  const { anilistIds, hasNextPage } = await getAnimeInScope({ scope, year, season, page })
 
   const searchablePlatforms = getAllPlatforms().filter(
     (platform) =>
@@ -70,7 +90,7 @@ export async function getTodoList({ scope, year, season, page }) {
   )
 
   const items = []
-  for (const { id: anilistId } of media) {
+  for (const anilistId of anilistIds) {
     const anime = getLocalAnime(anilistId)
     const issues = findIssues(anime)
     if (issues.length === 0) {
@@ -100,8 +120,8 @@ export async function getTodoList({ scope, year, season, page }) {
 
   return {
     items,
-    checkedCount: media.length,
+    checkedCount: anilistIds.length,
     page,
-    hasNextPage: hasNextPage && (scope === 'season' || page < MAX_POPULAR_PAGE),
+    hasNextPage,
   }
 }

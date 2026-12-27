@@ -5,26 +5,41 @@
  * @throws {Error} 連線失敗或後端回傳錯誤時，message 是可以顯示給使用者的文字
  */
 export async function requestJson(path, options) {
-  let response
-
-  try {
-    response = await fetch(path, options)
-  } catch {
-    // fetch 只有在網路中斷等情況才會直接失敗。
-    throw new Error('無法連線到伺服器，請檢查網路後再試')
-  }
+  const response = await sendRequest(path, options)
 
   // 後端沒啟動時，proxy 回傳的不是 JSON，所以解析失敗時先當成空值。
   const data = await response.json().catch(() => null)
 
   // fetch 遇到 404 或 500 不會自動報錯，必須自己檢查 response.ok。
   if (!response.ok || data === null) {
-    const error = new Error(data?.message || '伺服器沒有正常回應，請稍後再試')
-    error.status = response.status
-    throw error
+    throw createResponseError(response, data)
   }
 
   return data
+}
+
+/** 送出請求並取得檔案內容，用來下載 CSV。錯誤的處理方式和 requestJson 相同。 */
+export async function requestFile(path, options) {
+  const response = await sendRequest(path, options)
+  if (!response.ok) {
+    throw createResponseError(response, await response.json().catch(() => null))
+  }
+  return response.blob()
+}
+
+async function sendRequest(path, options) {
+  try {
+    return await fetch(path, options)
+  } catch {
+    // fetch 只有在網路中斷等情況才會直接失敗。
+    throw new Error('無法連線到伺服器，請檢查網路後再試')
+  }
+}
+
+function createResponseError(response, data) {
+  const error = new Error(data?.message || '伺服器沒有正常回應，請稍後再試')
+  error.status = response.status
+  return error
 }
 
 /**
