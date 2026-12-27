@@ -4,5 +4,9 @@ import PagePlaceholder from '../../components/PagePlaceholder.vue'
 </script>
 
 <template>
-  <PagePlaceholder title="後台總覽" description="查看統計、待補筆數與未處理回報。" phase="Phase 4" />
+  <PagePlaceholder
+    title="後台總覽"
+    description="查看統計、待補筆數與未處理回報。"
+    phase="Phase 4"
+  />
 </template>

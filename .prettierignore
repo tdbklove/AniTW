@@ -1,0 +1,6 @@
+# 規劃書由人工排版，不讓 Prettier 調整表格與縮排
+CLAUDE.md
+
+# 自動產生的內容
+dist/
+package-lock.json

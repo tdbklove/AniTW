@@ -17,7 +17,7 @@ export function buildWatchUrl({
   externalId,
   animeTitle,
   watchUrlTemplate,
-  searchUrlTemplate
+  searchUrlTemplate,
 }) {
   // 第 1 層：有指定完整網址就直接使用。
   if (customUrl) {

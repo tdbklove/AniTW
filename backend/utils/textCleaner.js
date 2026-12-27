@@ -14,7 +14,7 @@ const htmlEntities = {
   '&lsquo;': '‘',
   '&ldquo;': '“',
   '&rdquo;': '”',
-  '&amp;': '&'
+  '&amp;': '&',
 }
 
 /**

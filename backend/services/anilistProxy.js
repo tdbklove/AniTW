@@ -15,7 +15,7 @@ const MIN_POPULARITY_FOR_SCORE_RANKING = 10000
 const sortOptions = {
   popularity: ['POPULARITY_DESC', 'ID'],
   score: ['SCORE_DESC', 'ID'],
-  trending: ['TRENDING_DESC', 'ID']
+  trending: ['TRENDING_DESC', 'ID'],
 }
 
 // GraphQL 可以指定只要哪些欄位。fragment 是「可重複使用的欄位清單」。
@@ -56,7 +56,7 @@ async function callAnilist(query, variables) {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ query, variables }),
       // 10 秒沒有回應就放棄，避免訪客一直等待。
-      signal: AbortSignal.timeout(10_000)
+      signal: AbortSignal.timeout(10_000),
     })
   } catch (error) {
     console.error('無法連線到 AniList', error)
@@ -110,7 +110,7 @@ const saveAnimeList = db.transaction((mediaList) => {
       titleEnglish: media.title.english,
       coverImage: media.coverImage.extraLarge ?? media.coverImage.large,
       format: media.format,
-      seasonYear: media.seasonYear
+      seasonYear: media.seasonYear,
     })
   }
 })
@@ -145,7 +145,7 @@ export function getSeasonAnime({ year, season, sort, page }) {
     ${cardFields}
   `
   return getWithCache(`anilist:season:${year}:${season}:${sort}:${page}`, HOUR_MS, () =>
-    fetchPage(query, { year, season, sort: sortOptions[sort], page })
+    fetchPage(query, { year, season, sort: sortOptions[sort], page }),
   )
 }
 
@@ -173,8 +173,8 @@ export function getAllTimeRanking({ type, page }) {
     fetchPage(query, {
       sort: sortOptions[type],
       minPopularity: type === 'score' ? MIN_POPULARITY_FOR_SCORE_RANKING : 0,
-      page
-    })
+      page,
+    }),
   )
 }
 
@@ -207,7 +207,7 @@ export function searchAnime(keyword, localIds) {
     const data = await callAnilist(query, {
       keyword,
       localIds,
-      hasLocalIds: localIds.length > 0
+      hasLocalIds: localIds.length > 0,
     })
     const allResults = [...(data.localResults?.media ?? []), ...data.anilistResults.media]
 

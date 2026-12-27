@@ -24,7 +24,7 @@ const allowedSites = {
   ani_one_asia: { platform: 'ani_one', regions: ['TW', 'HK', 'MO'] },
   netflix: { platform: 'netflix', regions: [] },
   disneyplus: { platform: 'disneyplus', regions: [] },
-  crunchyroll: { platform: 'crunchyroll', regions: [] }
+  crunchyroll: { platform: 'crunchyroll', regions: [] },
 }
 
 /** 從 sites 清單找出某個網站的數字 ID，例如 AniList ID；找不到就回傳 null。 */
@@ -53,7 +53,7 @@ function collectLinks(sites) {
       externalId: site.id,
       // 只接受 https 開頭的完整網址。
       customUrl: site.url?.startsWith('https://') ? site.url : null,
-      regions: new Set()
+      regions: new Set(),
     }
 
     regions.forEach((region) => link.regions.add(region))
@@ -74,7 +74,7 @@ export function importItems(database, items) {
     database
       .prepare('SELECT short_code, id FROM platforms')
       .all()
-      .map((platform) => [platform.short_code, platform.id])
+      .map((platform) => [platform.short_code, platform.id]),
   )
 
   // ON CONFLICT 代表動畫已存在時改成更新。
@@ -112,7 +112,7 @@ export function importItems(database, items) {
 
   // 少數作品共用同一個 AniList ID。依開播日排序後，最早的一筆當主資料。
   const sortedItems = [...items].sort((a, b) =>
-    (a.begin || '9999').localeCompare(b.begin || '9999')
+    (a.begin || '9999').localeCompare(b.begin || '9999'),
   )
 
   // transaction 代表整批一起成功；中途出錯會全部復原。
@@ -140,7 +140,7 @@ export function importItems(database, items) {
           bangumiId: findNumericId(item.sites, 'bangumi'),
           titleNative: item.title,
           titleZhHant: traditionalTitles[0] ?? null,
-          titleZhHans: simplifiedTitles[0] ?? null
+          titleZhHans: simplifiedTitles[0] ?? null,
         })
         // 第一個標題已經存在主表，這裡只留下其他譯名。
         aliases = [...traditionalTitles.slice(1), ...simplifiedTitles.slice(1)]
@@ -167,7 +167,7 @@ export function importItems(database, items) {
           customUrl: link.customUrl,
           regionTw: link.regions.has('TW') ? 1 : 0,
           regionHk: link.regions.has('HK') ? 1 : 0,
-          regionMo: link.regions.has('MO') ? 1 : 0
+          regionMo: link.regions.has('MO') ? 1 : 0,
         })
         addedLinkCount += result.changes
       }

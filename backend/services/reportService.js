@@ -15,7 +15,7 @@ const allowedFieldsByType = {
   wrong_id: ['platformId', 'suggestedExternalId'],
   missing_platform: ['platformId'],
   region: ['platformId', 'suggestedRegions'],
-  info: ['infoField']
+  info: ['infoField'],
 }
 
 const findAnimeId = db.prepare('SELECT 1 FROM anime WHERE anilist_id = ?')
@@ -115,6 +115,6 @@ export function saveReport(anilistId, body) {
     regionTw: getRegionValue('TW'),
     regionHk: getRegionValue('HK'),
     regionMo: getRegionValue('MO'),
-    infoField: body.infoField ?? null
+    infoField: body.infoField ?? null,
   })
 }

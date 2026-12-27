@@ -52,6 +52,7 @@
 9. **資料庫初始化冪等性**：`seedPlatforms.js` 寫入預設平台時必須使用 **`INSERT OR IGNORE`**，確保重複重啟伺服器不會報錯或塞入重複資料。
 10. **匯入只收正版平台**：`bangumi-data` 也收錄 BT 與盜版站（如 `dmhy`、`mikan`、`bangumi_moe`、`acgnx`），匯入時必須用**白名單**，只收 5.3 節列出的平台，禁止整包匯入。
 11. **時間一律存台灣時區**：`expire_at` 固定存成含時區的格式，例如 `2026-12-31T23:59:00+08:00`，避免部署到國外主機後倒數差 8 小時。
+12. **程式碼風格**：統一使用 ESLint＋Prettier（每行 100 字、不加分號、單引號）。每個階段完成前執行 `npm run lint:fix`，並確認 `npm run lint` 沒有錯誤。`eslint.config.js` 的 Prettier 設定必須放在最後，才能關掉互相衝突的排版規則。
 
 ---
 
@@ -63,6 +64,9 @@ anime-tw-guide/
 ├── .gitignore                       # 必須忽略 node_modules/、.env、*.db、dist/、backend/backups/
 ├── .env.example                     # 環境變數範例（後台密碼、連接埠、Bangumi UA）
 ├── package.json                     # 根目錄指令（用 concurrently 同時啟動前後端）
+├── eslint.config.js                # ESLint 規則（找錯誤，並整合 Prettier）
+├── .prettierrc                     # Prettier 排版規則
+├── .prettierignore                 # 不需要排版的檔案
 │
 ├── frontend/                        # 【前端】Vue 3 + Bootstrap 5（前台＋後台）
 │   ├── index.html                   # 網站入口 HTML（lang="zh-Hant-TW"）
@@ -88,13 +92,26 @@ anime-tw-guide/
 │       │   ├── PlatformButtons.vue  # 正版觀看平台導流按鈕組（含地區徽章與到期提示）
 │       │   ├── ReportModal.vue      # 資料錯誤回報表單（動畫詳情頁使用）
 │       │   ├── ExpiringBadge.vue    # 下架倒數徽章（例：剩 3 天／今天下架）
+│       │   ├── AnimeGrid.vue        # 動畫卡片的響應式排列
+│       │   ├── CoverImage.vue       # 固定比例封面，破圖時顯示替代圖示
+│       │   ├── RegionMarks.vue      # 「台 港 澳」地區標記
+│       │   ├── ExpiringList.vue     # 下架清單（首頁與專區共用）
+│       │   ├── WatchlistButton.vue  # 加入／移出想看清單
+│       │   ├── ErrorMessage.vue     # 載入失敗提示與重新載入按鈕
 │       │   └── LoadingSpinner.vue   # 載入中轉圈動畫
+│       ├── composables/             # 頁面共用的資料流程
+│       │   ├── useApiData.js        # 載入中、成功、失敗的共用流程
+│       │   ├── usePagedAnime.js     # 「載入更多」分頁
+│       │   ├── useRouteWatch.js     # 網址條件改變時重新載入
+│       │   ├── usePageTitle.js      # 瀏覽器分頁標題
+│       │   └── useWatchlist.js      # 想看清單（localStorage）
 │       └── pages/                   # 【檔案路由資料夾】檔名直接決定網址！
 │           ├── index.vue            # /               → 首頁（當季新番＋即將下架區塊）
 │           ├── archive.vue          # /archive        → 歷年／每季動畫總覽
 │           ├── ranking.vue          # /ranking        → 人氣排行榜
 │           ├── expiring.vue         # /expiring       → 下架倒數專區
 │           ├── watchlist.vue        # /watchlist      → 我的想看清單（localStorage）
+│           ├── search.vue           # /search?q=      → 搜尋結果
 │           ├── anime/
 │           │   └── [id].vue         # /anime/:id      → 動畫詳情頁（動態參數 id）
 │           ├── admin-login.vue      # /admin-login    → 站長登入頁（不套用後台外框）
@@ -148,6 +165,7 @@ anime-tw-guide/
 | `ranking.vue` | `/ranking` | 人氣排行榜 |
 | `expiring.vue` | `/expiring` | **下架倒數專區**（依到期日由近到遠排序） |
 | `watchlist.vue` | `/watchlist` | 我的想看清單 |
+| `search.vue` | `/search?q=關鍵字` | 搜尋結果頁（由導覽列搜尋框前往） |
 | `anime/[id].vue` | `/anime/154587` | 動畫詳情頁（用 `route.params.id` 讀取） |
 | `admin-login.vue` | `/admin-login` | 後台登入頁（獨立頁，不顯示後台側邊欄） |
 | `admin.vue` ＋ `admin/index.vue` | `/admin` | 後台外框＋總覽（巢狀路由） |
@@ -197,7 +215,7 @@ anime-tw-guide/
 #### 4.1.2 資料錯誤回報（`ReportModal.vue`）
 **目的**：訪客發現資料有誤時可以通知站長。回報**只有站長看得到**，不是公開留言，也**不會自動修改任何資料**。
 
-- **入口**：動畫詳情頁的「回報資料錯誤」按鈕，以及每個平台按鈕旁的「連結有問題」小連結；點開 Bootstrap Modal，自動帶入該動畫與平台，訪客不必自己填。
+- **入口**：動畫詳情頁的「回報資料錯誤」按鈕，以及每個平台按鈕旁的「連結有問題」小連結；點開回報表單（使用瀏覽器內建 `<dialog>`，外觀沿用 Bootstrap Modal 樣式），自動帶入該動畫與平台，訪客不必自己填。
 - **免登入，以點選為主，沒有自由填寫的文字欄**。先選問題類型，再依類型顯示對應欄位：
 
 | 問題類型 | 代碼 `report_type` | 訪客要填的內容 |
@@ -595,9 +613,9 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 
 ## 9. 分階段開發路線圖（直接貼給 Claude Code 的指令）
 
-> **目前進度（2026-12-27）**：Phase 1、Phase 2 已完成；下一步是 Phase 3。
+> **目前進度（2026-12-27）**：Phase 1 至 Phase 3 已完成；下一步是 Phase 4。
 >
-> **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料。
+> **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料、`npm run lint` 檢查程式、`npm run lint:fix` 自動修正。
 
 建議一次只讓 Claude Code 執行一個階段，確認能正常運作後再往下走：
 

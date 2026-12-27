@@ -17,14 +17,14 @@ export default defineConfig(({ mode }) => {
       // VueRouter 必須放在 vue() 前面；dts: false 代表不產生 TypeScript 檔案，
       // caseSensitive: false 代表網址不分大小寫。
       VueRouter({ dts: false, caseSensitive: false }),
-      vue()
+      vue(),
     ],
     server: {
       port: 5173,
       proxy: {
         // 瀏覽器只需要連到前端，Vite 會幫忙轉送，因此不會遇到跨網域（CORS）問題。
-        '/api': `http://127.0.0.1:${backendPort}`
-      }
-    }
+        '/api': `http://127.0.0.1:${backendPort}`,
+      },
+    },
   }
 })

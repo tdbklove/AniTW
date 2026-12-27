@@ -5,7 +5,7 @@ defineProps({
   title: { type: String, required: true },
   description: { type: String, required: true },
   // 預計完成的階段，例如「Phase 3」
-  phase: { type: String, required: true }
+  phase: { type: String, required: true },
 })
 </script>
 

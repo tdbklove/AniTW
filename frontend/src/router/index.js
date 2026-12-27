@@ -10,7 +10,7 @@ export const router = createRouter({
   // 換頁時回到頂端；按瀏覽器「上一頁」時則回到原本的捲動位置。
   scrollBehavior(to, from, savedPosition) {
     return savedPosition || { top: 0 }
-  }
+  },
 })
 
 // 開發時新增或刪除頁面檔案，路由會自動更新，不用重新整理。

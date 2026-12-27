@@ -17,7 +17,7 @@ export async function getBangumiDetail(bangumiId) {
       const response = await fetch(`https://api.bgm.tv/v0/subjects/${bangumiId}`, {
         // Bangumi 要求每個程式提供可辨識的名稱。
         headers: { 'User-Agent': process.env.BANGUMI_USER_AGENT || 'AniTW/0.1' },
-        signal: AbortSignal.timeout(8_000)
+        signal: AbortSignal.timeout(8_000),
       })
 
       // 找不到作品也要存進快取，避免每次開頁都重新查詢。
@@ -35,7 +35,7 @@ export async function getBangumiDetail(bangumiId) {
         // 沒有人評分時，Bangumi 會給 0 分，要當成「尚無評分」。
         score: subject.rating?.score || null,
         ratingCount: subject.rating?.total ?? 0,
-        url: `https://bangumi.tv/subject/${bangumiId}`
+        url: `https://bangumi.tv/subject/${bangumiId}`,
       }
     })
   } catch (error) {

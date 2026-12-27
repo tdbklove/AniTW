@@ -120,14 +120,16 @@ function formatLink(link, animeTitle) {
       externalId: link.external_id,
       animeTitle,
       watchUrlTemplate: link.watch_url_template,
-      searchUrlTemplate: link.search_url_template
+      searchUrlTemplate: link.search_url_template,
     }),
+    // 沒有 ID 也沒有指定網址時，連結只會到平台的搜尋頁，前端要用不同文字說明。
+    isSearchLink: !link.custom_url && !link.external_id,
     // 空陣列代表地區待確認。
     regions: getRegions(link),
     accessType: link.access_type,
     note: link.note,
     expireAt: link.expire_at,
-    expireNote: link.expire_note
+    expireNote: link.expire_note,
   }
 }
 
@@ -177,7 +179,7 @@ export function formatAnimeCard(media) {
     averageScore: media.averageScore,
     popularity: media.popularity,
     streamingStatus: getStreamingStatus(localAnime, links),
-    links
+    links,
   }
 }
 
@@ -221,7 +223,7 @@ export function getExpiringList({ platformId, region }) {
       coverImage: localAnime.cover_image,
       format: localAnime.format,
       seasonYear: localAnime.season_year,
-      link: formatLink(link, title)
+      link: formatLink(link, title),
     }
   })
 }
@@ -232,6 +234,6 @@ export function getActivePlatforms() {
     id: platform.id,
     name: platform.name,
     code: platform.short_code,
-    color: platform.color
+    color: platform.color,
   }))
 }

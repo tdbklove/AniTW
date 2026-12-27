@@ -1,5 +1,5 @@
 // 寫入幾筆標明【測試】的下架資料，方便開發時確認「下架倒數」畫面。
-// 寫入：npm run seed:demo　　清除：npm run seed:demo:clear
+// 寫入：npm run seed:demo；清除：npm run seed:demo:clear
 // 測試資料放在匯入程式不會使用的平台，因此不會改到真實連結。
 
 import { db } from '../db/database.js'
@@ -15,7 +15,7 @@ const demoLinks = [
   { anilistId: 101922, platform: 'linetv', hours: 7 * 24, regions: [1, 1, 1] },
   { anilistId: 16498, platform: 'litv', hours: 14 * 24, regions: [0, 1, 1] },
   { anilistId: 113415, platform: 'myvideo', hours: 30 * 24, regions: [1, 0, 0] },
-  { anilistId: 21459, platform: 'linetv', hours: -12, regions: [1, 0, 0] }
+  { anilistId: 21459, platform: 'linetv', hours: -12, regions: [1, 0, 0] },
 ]
 
 const removedCount = db
@@ -44,7 +44,7 @@ if (process.argv.includes('--clear')) {
       expireAt,
       DEMO_NOTE,
       link.anilistId,
-      link.platform
+      link.platform,
     ).changes
   }
 

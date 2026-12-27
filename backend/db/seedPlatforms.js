@@ -23,7 +23,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://acg.gamer.com.tw/acgDetail.php?s={id}',
     idHint: '巴哈作品頁網址 acgDetail.php?s= 後面的數字，不是影片網址的 sn。',
     searchUrlTemplate: 'https://ani.gamer.com.tw/search.php?keyword={keyword}',
-    noticeNote: '動畫瘋官方 FB 粉專／站內公告／巴哈社群到期整理文'
+    noticeNote: '動畫瘋官方 FB 粉專／站內公告／巴哈社群到期整理文',
   },
   {
     name: 'bilibili（嗶哩嗶哩）',
@@ -33,7 +33,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.bilibili.com/bangumi/media/md{id}/',
     idHint: '番劇介紹頁網址 media/md 後面的數字，只填數字。僅收錄標註「僅限港澳台」的正版番劇。',
     searchUrlTemplate: 'https://search.bilibili.com/bangumi?keyword={keyword}',
-    noticeNote: '番劇頁提示'
+    noticeNote: '番劇頁提示',
   },
   {
     name: '木棉花 Muse TW（YT）',
@@ -43,7 +43,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
     idHint: 'YouTube 播放清單網址 list= 後面的文字。',
     searchUrlTemplate: 'https://www.youtube.com/@MuseTW/search?query={keyword}',
-    noticeNote: '木棉花官方 FB／YouTube 頻道社群貼文'
+    noticeNote: '木棉花官方 FB／YouTube 頻道社群貼文',
   },
   {
     name: '木棉花 Muse HK（YT）',
@@ -53,7 +53,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
     idHint: 'YouTube 播放清單網址 list= 後面的文字。',
     searchUrlTemplate: 'https://www.youtube.com/@MuseHK/search?query={keyword}',
-    noticeNote: '木棉花香港官方社群／YouTube 頻道貼文'
+    noticeNote: '木棉花香港官方社群／YouTube 頻道貼文',
   },
   {
     name: '羚邦 Ani-One 中文（YT）',
@@ -63,7 +63,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.youtube.com/playlist?list={id}',
     idHint: 'YouTube 播放清單網址 list= 後面的文字。',
     searchUrlTemplate: 'https://www.youtube.com/@AniOneAnime/search?query={keyword}',
-    noticeNote: 'Ani-One 官方 FB／YouTube 頻道社群貼文'
+    noticeNote: 'Ani-One 官方 FB／YouTube 頻道社群貼文',
   },
   {
     name: 'Netflix',
@@ -74,7 +74,7 @@ const defaultPlatforms = [
     idHint: '作品頁網址 title/ 後面的數字。',
     searchUrlTemplate: 'https://www.netflix.com/search?q={keyword}',
     noticeUrl: 'https://help.netflix.com/zh-tw/node/41298',
-    noticeNote: '無統一總清單頁，僅在作品頁與播放頂端顯示'
+    noticeNote: '無統一總清單頁，僅在作品頁與播放頂端顯示',
   },
   {
     name: 'Disney+',
@@ -84,7 +84,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.disneyplus.com/browse/entity-{id}',
     idHint: '作品頁網址 entity- 後面的整串文字（含連字號）。',
     searchUrlTemplate: googleSiteSearch('www.disneyplus.com'),
-    noticeNote: '官方社群公告與月度片單新聞'
+    noticeNote: '官方社群公告與月度片單新聞',
   },
   {
     name: 'Crunchyroll',
@@ -94,7 +94,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.crunchyroll.com/series/{id}',
     idHint: '作品頁網址 series/ 後面的英數字。',
     searchUrlTemplate: 'https://www.crunchyroll.com/search?q={keyword}',
-    noticeNote: '官方 News／公告頁'
+    noticeNote: '官方 News／公告頁',
   },
   {
     name: 'MyVideo',
@@ -104,7 +104,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.myvideo.net.tw/details/3/{id}',
     idHint: '作品頁網址 details/3/ 後面的數字。',
     searchUrlTemplate: 'https://www.myvideo.net.tw/search/?q={keyword}',
-    noticeNote: '站內最新消息／影片頁標示下架日期'
+    noticeNote: '站內最新消息／影片頁標示下架日期',
   },
   {
     name: 'friDay影音',
@@ -114,7 +114,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://video.friday.tw/anime/detail/{id}',
     idHint: '作品頁網址 detail/ 後面的數字。',
     searchUrlTemplate: 'https://video.friday.tw/search/{keyword}',
-    noticeNote: '站內公告／官方 FB 粉專'
+    noticeNote: '站內公告／官方 FB 粉專',
   },
   {
     name: 'Hami Video',
@@ -124,7 +124,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://hamivideo.hinet.net/product/{id}.do',
     idHint: '作品頁網址 product/ 與 .do 中間的數字。',
     searchUrlTemplate: 'https://hamivideo.hinet.net/search.do?keyword={keyword}',
-    noticeNote: '站內公告／影片頁到期標示'
+    noticeNote: '站內公告／影片頁到期標示',
   },
   {
     name: 'LINE TV',
@@ -134,7 +134,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.linetv.tw/drama/{id}',
     idHint: '作品頁網址 drama/ 後面的數字。',
     searchUrlTemplate: googleSiteSearch('www.linetv.tw'),
-    noticeNote: '站內公告／官方粉專'
+    noticeNote: '站內公告／官方粉專',
   },
   {
     name: 'CATCHPLAY+',
@@ -144,7 +144,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.catchplay.com/tw/video/{id}',
     idHint: '作品頁網址 video/ 後面的整串文字。',
     searchUrlTemplate: googleSiteSearch('www.catchplay.com/tw'),
-    noticeNote: '站內片單／即將下架專區'
+    noticeNote: '站內片單／即將下架專區',
   },
   {
     name: '愛奇藝 iQIYI 國際版',
@@ -154,7 +154,7 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.iq.com/album/{id}',
     idHint: '作品頁網址 album/ 後面的文字。',
     searchUrlTemplate: 'https://www.iq.com/search?query={keyword}',
-    noticeNote: '站內公告／官方社群'
+    noticeNote: '站內公告／官方社群',
   },
   {
     name: 'LiTV',
@@ -164,8 +164,8 @@ const defaultPlatforms = [
     watchUrlTemplate: 'https://www.litv.tv/anime/watch/{id}',
     idHint: '作品頁網址 watch/ 後面的文字。',
     searchUrlTemplate: googleSiteSearch('www.litv.tv'),
-    noticeNote: '站內公告／官方粉專'
-  }
+    noticeNote: '站內公告／官方粉專',
+  },
 ]
 
 /**
@@ -208,7 +208,7 @@ export function seedPlatforms(db) {
         noticeUrl: platform.noticeUrl ?? null,
         noticeNote: platform.noticeNote,
         // 用 10、20、30 編號，之後想在中間插入平台時比較方便。
-        sortOrder: (index + 1) * 10
+        sortOrder: (index + 1) * 10,
       })
       addedCount += result.changes
     })

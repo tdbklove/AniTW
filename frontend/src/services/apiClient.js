@@ -1,19 +1,17 @@
 // 前端所有 API 請求都從這裡送出，頁面不直接使用 fetch，方便統一處理錯誤。
 
 /**
- * 向後端取得資料。
- * @param {string} path API 路徑，例如 /api/health
- * @returns {Promise<any>} 後端回傳的 JSON 資料
+ * 送出請求並取得 JSON，getJson 與 postJson 共用。
  * @throws {Error} 連線失敗或後端回傳錯誤時，message 是可以顯示給使用者的文字
  */
-export async function getJson(path) {
+async function requestJson(path, options) {
   let response
 
   try {
-    response = await fetch(path)
+    response = await fetch(path, options)
   } catch {
     // fetch 只有在網路中斷等情況才會直接失敗。
-    throw new Error('無法連線到伺服器，請稍後再試')
+    throw new Error('無法連線到伺服器，請檢查網路後再試')
   }
 
   // 後端沒啟動時，proxy 回傳的不是 JSON，所以解析失敗時先當成空值。
@@ -21,8 +19,34 @@ export async function getJson(path) {
 
   // fetch 遇到 404 或 500 不會自動報錯，必須自己檢查 response.ok。
   if (!response.ok || data === null) {
-    throw new Error(data?.message || '伺服器沒有正常回應，請稍後再試')
+    const error = new Error(data?.message || '伺服器沒有正常回應，請稍後再試')
+    error.status = response.status
+    throw error
   }
 
   return data
+}
+
+/**
+ * 向後端取得資料。
+ * @param {string} path API 路徑，例如 /api/anime/season
+ * @param {object} query 網址參數；空白的項目會自動略過
+ * @returns {Promise<any>} 後端回傳的 JSON 資料
+ */
+export function getJson(path, query = {}) {
+  const usedEntries = Object.entries(query).filter(
+    ([, value]) => value !== undefined && value !== null && value !== '',
+  )
+  // URLSearchParams 會自動處理中文與特殊符號的編碼。
+  const queryText = new URLSearchParams(usedEntries).toString()
+  return requestJson(queryText ? `${path}?${queryText}` : path)
+}
+
+/** 送出 JSON 資料給後端，例如訪客回報。 */
+export function postJson(path, body) {
+  return requestJson(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }

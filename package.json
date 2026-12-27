@@ -16,9 +16,20 @@
     "build": "npm run build --workspace frontend",
     "import:data": "npm run import:data --workspace backend",
     "seed:demo": "npm run seed:demo --workspace backend",
-    "seed:demo:clear": "npm run seed:demo:clear --workspace backend"
+    "seed:demo:clear": "npm run seed:demo:clear --workspace backend",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }

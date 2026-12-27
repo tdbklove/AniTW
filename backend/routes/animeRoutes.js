@@ -10,14 +10,14 @@ import {
   formatAnimeCard,
   getActivePlatforms,
   getExpiringList,
-  getLocalAnime
+  getLocalAnime,
 } from '../services/animeData.js'
 import {
   getAllTimeRanking,
   getAnimeByIds,
   getAnimeDetail,
   getSeasonAnime,
-  searchAnime
+  searchAnime,
 } from '../services/anilistProxy.js'
 import { getBangumiDetail } from '../services/bangumiProxy.js'
 import { saveReport } from '../services/reportService.js'
@@ -58,17 +58,17 @@ animeRoutes.get('/anime/season', async (request, response) => {
     label: '年份',
     min: 1990,
     max: current.year + 1,
-    defaultValue: current.year
+    defaultValue: current.year,
   })
   const season = parseChoice(request.query.season, {
     label: '季度',
     allowed: ['WINTER', 'SPRING', 'SUMMER', 'FALL'],
-    defaultValue: current.season
+    defaultValue: current.season,
   })
   const sort = parseChoice(request.query.sort, {
     label: '排序方式',
     allowed: ['popularity', 'score', 'trending'],
-    defaultValue: 'popularity'
+    defaultValue: 'popularity',
   })
   const page = parsePage(request.query.page)
 
@@ -81,7 +81,7 @@ animeRoutes.get('/anime/ranking', async (request, response) => {
   const type = parseChoice(request.query.type, {
     label: '排行類型',
     allowed: ['season', 'popularity', 'score'],
-    defaultValue: 'season'
+    defaultValue: 'season',
   })
   const page = parsePage(request.query.page)
 
@@ -114,14 +114,14 @@ animeRoutes.get('/anime/expiring', async (request, response) => {
     region:
       request.query.region === undefined
         ? null
-        : parseChoice(request.query.region, { label: '地區', allowed: REGION_CODES })
+        : parseChoice(request.query.region, { label: '地區', allowed: REGION_CODES }),
   }
 
   let items = getExpiringList(filters)
 
   // 匯入的動畫一開始沒有封面，這裡向 AniList 補齊並存檔，下次就不用再抓。
   const idsWithoutCover = [
-    ...new Set(items.filter((item) => !item.coverImage).map((item) => item.anilistId))
+    ...new Set(items.filter((item) => !item.coverImage).map((item) => item.anilistId)),
   ].slice(0, 50)
 
   if (idsWithoutCover.length > 0) {
@@ -168,9 +168,9 @@ animeRoutes.get('/anime/:anilistId', async (request, response) => {
         score: bangumi.score,
         maxScore: 10,
         ratingCount: bangumi.ratingCount,
-        url: bangumi.url
-      }
-    }
+        url: bangumi.url,
+      },
+    },
   })
 })
 
@@ -182,5 +182,5 @@ animeRoutes.post(
   (request, response) => {
     saveReport(parseAnilistId(request.params.anilistId), request.body)
     response.status(201).json({ message: '已收到，謝謝你的回報' })
-  }
+  },
 )

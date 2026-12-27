@@ -5,9 +5,7 @@ import { db } from '../db/database.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const findCache = db.prepare(
-  'SELECT response_json, expires_at FROM api_cache WHERE cache_key = ?'
-)
+const findCache = db.prepare('SELECT response_json, expires_at FROM api_cache WHERE cache_key = ?')
 const saveCache = db.prepare(`
   INSERT INTO api_cache (cache_key, response_json, expires_at) VALUES (?, ?, ?)
   ON CONFLICT (cache_key) DO UPDATE SET

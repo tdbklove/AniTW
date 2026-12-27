@@ -1,9 +1,78 @@
 /* 全站共用的少量樣式。能用 Bootstrap class 完成的，不要寫在這裡。 */
 
-/* 手機與平板：讓按鈕和選單至少 44px 高，手指比較容易點到。 */
+/* 網站配色：蓋掉 Bootstrap 預設的藍色。 */
+:root {
+  --site-ink: #2a1a3e;
+  --site-coral: #d63a53;
+  --site-yellow: #ffc145;
+  --site-teal: #0f766f;
+  --site-mist: #f4f0f9;
+
+  --bs-body-color: var(--site-ink);
+  --bs-body-color-rgb: 42, 26, 62;
+  --bs-secondary-color: #645674;
+  --bs-link-color-rgb: 91, 58, 158;
+  --bs-link-hover-color-rgb: 42, 26, 62;
+  --bs-body-font-family:
+    'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', sans-serif;
+}
+
+h1,
+h2,
+h3,
+.h2,
+.h4,
+.h5,
+.h6 {
+  font-weight: 700;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--site-ink);
+  --bs-btn-border-color: var(--site-ink);
+  --bs-btn-hover-bg: #47306a;
+  --bs-btn-hover-border-color: #47306a;
+  --bs-btn-active-bg: #47306a;
+  --bs-btn-active-border-color: #47306a;
+  --bs-btn-disabled-bg: #8b7f99;
+  --bs-btn-disabled-border-color: #8b7f99;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--site-ink);
+  --bs-btn-border-color: #a99bbb;
+  --bs-btn-hover-bg: var(--site-mist);
+  --bs-btn-hover-color: var(--site-ink);
+  --bs-btn-hover-border-color: var(--site-ink);
+  --bs-btn-active-bg: var(--site-ink);
+  --bs-btn-active-border-color: var(--site-ink);
+}
+
+/* 鍵盤操作時，清楚標出目前選到的項目。 */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--site-yellow);
+  outline-offset: 2px;
+}
+
+/* 標題最多兩行，太長就用「…」省略，卡片高度才會整齊。 */
+.text-clamp-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 手機與平板：讓按鈕、選單與下拉欄位至少 44px 高，手指比較容易點到。 */
 @media (max-width: 991.98px) {
   .btn:not(.btn-close) {
     --bs-btn-padding-y: 0.625rem;
+    min-height: 44px;
+  }
+
+  .form-select,
+  .form-control {
+    min-height: 44px;
   }
 
   .navbar-toggler {

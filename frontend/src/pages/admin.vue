@@ -17,7 +17,7 @@ const menuItems = [
   { to: '/admin/anime', label: '動畫管理', icon: 'bi-film' },
   { to: '/admin/expiring', label: '下架發布', icon: 'bi-hourglass-split' },
   { to: '/admin/csv', label: 'CSV 批次修改', icon: 'bi-filetype-csv' },
-  { to: '/admin/platforms', label: '平台規則', icon: 'bi-link-45deg' }
+  { to: '/admin/platforms', label: '平台規則', icon: 'bi-link-45deg' },
 ]
 
 /** 開啟手機選單，並把鍵盤焦點移到選單裡，方便使用鍵盤與螢幕閱讀器的人操作。 */
@@ -39,7 +39,7 @@ watch(
   () => route.fullPath,
   () => {
     isMenuOpen.value = false
-  }
+  },
 )
 </script>
 
@@ -95,11 +95,7 @@ watch(
     </aside>
 
     <!-- 手機選單後方的半透明遮罩，點一下就會關閉選單 -->
-    <div
-      v-if="isMenuOpen"
-      class="offcanvas-backdrop fade show d-lg-none"
-      @click="closeMenu"
-    ></div>
+    <div v-if="isMenuOpen" class="offcanvas-backdrop fade show d-lg-none" @click="closeMenu"></div>
 
     <!-- min-width: 0 讓之後的寬表格在自己的區塊內捲動，不會撐破整個頁面 -->
     <main class="admin-content flex-grow-1 p-3 p-lg-4">

@@ -45,6 +45,7 @@ app.use((request, response) => {
 
 // 統一處理錯誤：只顯示我們準備好的訊息，詳細內容只記在伺服器。
 // Express 靠「四個參數」辨識錯誤處理函式，所以 next 沒用到也不能刪。
+// eslint-disable-next-line no-unused-vars
 app.use((error, request, response, next) => {
   if (error.isPublic) {
     response.status(error.status).json({ message: error.message })
