@@ -1,0 +1,22 @@
+# 套件（用 npm install 就能重新安裝）
+node_modules/
+
+# 建置產物
+dist/
+
+# 密碼與環境設定，絕對不可上傳
+.env
+.env.*
+!.env.example
+
+# SQLite 資料庫與暫存檔
+*.db
+*.db-shm
+*.db-wal
+backend/backups/
+
+# 系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+~$*
+*.log

@@ -1,0 +1,21 @@
+{
+  "name": "anitw",
+  "version": "0.1.0",
+  "private": true,
+  "description": "動畫情報與台港澳正版導流網站",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names 後端,前端 --prefix-colors blue,green \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "build": "npm run build --workspace frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
