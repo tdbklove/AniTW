@@ -7,9 +7,11 @@ import { useAdminAction } from '../composables/useAdminAction.js'
 import { usePageTitle } from '../composables/usePageTitle.js'
 import { saveAdminSession } from '../services/adminSession.js'
 import { postJson } from '../services/apiClient.js'
+import { getCurrentSeason } from '../utils/seasonHelper.js'
 
 usePageTitle('站長登入')
 
+const { season } = getCurrentSeason()
 const route = useRoute()
 const router = useRouter()
 const password = ref('')
@@ -30,29 +32,44 @@ async function handleLogin() {
 </script>
 
 <template>
-  <main class="login-page container py-5">
-    <h1 class="h2 mb-4">站長登入</h1>
-    <form @submit.prevent="handleLogin">
-      <label class="form-label" for="admin-password">管理密碼</label>
-      <input
-        id="admin-password"
-        v-model="password"
-        class="form-control mb-3"
-        type="password"
-        autocomplete="current-password"
-        required
-      />
-      <ActionMessage :error="errorMessage" />
-      <button class="btn btn-primary w-100" type="submit" :disabled="isSaving">
-        {{ isSaving ? '登入中…' : '登入' }}
-      </button>
-    </form>
-    <RouterLink class="d-inline-block mt-4" to="/">返回前台</RouterLink>
+  <main class="login-page" :data-season="season">
+    <div class="login-box">
+      <h1 class="page-title mb-4">站長登入</h1>
+      <form class="bg-white p-4" @submit.prevent="handleLogin">
+        <label class="form-label" for="admin-password">管理密碼</label>
+        <input
+          id="admin-password"
+          v-model="password"
+          class="form-control mb-3"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+        <ActionMessage :error="errorMessage" />
+        <button class="btn btn-primary w-100" type="submit" :disabled="isSaving">
+          {{ isSaving ? '登入中…' : '登入' }}
+        </button>
+      </form>
+      <RouterLink class="d-inline-block mt-4 text-reset" to="/">返回前台</RouterLink>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .login-page {
-  max-width: 420px;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1rem;
+  background: var(--season-color);
+}
+
+.login-box {
+  width: min(400px, calc(100vw - 2rem));
+}
+
+.login-box form {
+  border-radius: var(--site-radius);
 }
 </style>

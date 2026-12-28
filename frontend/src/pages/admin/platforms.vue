@@ -78,7 +78,7 @@ onMounted(load)
 
 <template>
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h2 mb-0">平台規則</h1>
+    <h1 class="page-title mb-0">平台規則</h1>
     <button
       v-if="editingId === null"
       class="btn btn-primary"
@@ -143,7 +143,7 @@ onMounted(load)
       <div class="form-text">沒有動畫 ID 時使用，把搜尋文字換成 {keyword}。</div>
     </div>
 
-    <fieldset class="col-12 border rounded p-3">
+    <fieldset class="col-12 panel p-3">
       <legend class="fs-6 fw-bold">測試網址</legend>
       <div class="row g-3">
         <div class="col-12 col-md-6">

@@ -39,9 +39,9 @@ useRouteWatch(() => activeType.value.value, reload)
 </script>
 
 <template>
-  <h1 class="h2 mb-3">排行榜</h1>
+  <h1 class="page-title mb-3">排行榜</h1>
 
-  <ul class="nav nav-tabs mb-3">
+  <ul class="nav nav-pills gap-1 mb-3">
     <li v-for="type in rankingTypes" :key="type.value" class="nav-item">
       <RouterLink
         class="nav-link"
@@ -55,9 +55,14 @@ useRouteWatch(() => activeType.value.value, reload)
   </ul>
   <p class="text-body-secondary">{{ activeType.note }}</p>
 
-  <ol class="list-unstyled mb-0">
-    <li v-for="(anime, index) in items" :key="anime.anilistId" class="ranking-item">
-      <span class="ranking-number" :class="{ 'is-top': index < 3 }">{{ index + 1 }}</span>
+  <ol class="ranking-list list-unstyled mb-0">
+    <li
+      v-for="(anime, index) in items"
+      :key="anime.anilistId"
+      class="ranking-item"
+      :class="{ 'is-top': index < 3 }"
+    >
+      <span class="ranking-number">{{ index + 1 }}</span>
       <CoverImage class="ranking-cover" :src="anime.coverImage" />
 
       <div class="ranking-text">
@@ -95,21 +100,13 @@ useRouteWatch(() => activeType.value.value, reload)
 </template>
 
 <style scoped>
-.nav-link {
-  color: var(--site-ink);
-}
-
-.nav-link.active {
-  font-weight: 700;
-}
-
 .ranking-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0;
-  border-bottom: 1px solid #e6dfed;
+  border-bottom: 1px solid var(--site-line);
 }
 
 .ranking-item:hover {
@@ -117,20 +114,26 @@ useRouteWatch(() => activeType.value.value, reload)
 }
 
 .ranking-number {
-  flex: 0 0 2.25rem;
-  font-size: 1.125rem;
-  font-weight: 700;
+  flex: 0 0 2.5rem;
+  font-family: var(--site-number-font);
+  font-size: 1.25rem;
+  font-weight: 800;
   text-align: center;
 }
 
-.ranking-number.is-top {
-  color: var(--site-coral);
-  font-size: 1.75rem;
+.is-top .ranking-number {
+  color: var(--season-color);
+  font-size: 2.5rem;
   font-weight: 900;
+  line-height: 1;
 }
 
 .ranking-cover {
   flex: 0 0 52px;
+}
+
+.is-top .ranking-cover {
+  flex-basis: 84px;
 }
 
 /* min-width: 0 讓長標題可以換行，不會把版面撐寬。 */
@@ -144,9 +147,53 @@ useRouteWatch(() => activeType.value.value, reload)
   text-align: right;
 }
 
+.ranking-value strong {
+  font-family: var(--site-number-font);
+  font-size: 1.125rem;
+}
+
 @media (min-width: 768px) {
+  /* 前三名並排成三欄，第 4 名以後每部動畫占滿一整列。 */
+  .ranking-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
   .ranking-item {
+    grid-column: 1 / -1;
     gap: 1.25rem;
+  }
+
+  .ranking-item.is-top {
+    grid-column: auto;
+    flex-wrap: wrap;
+    align-items: end;
+    align-content: start;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: var(--site-radius);
+    background: var(--site-surface);
+  }
+
+  .is-top .ranking-number {
+    flex-basis: auto;
+    font-size: 6rem;
+    line-height: 0.85;
+  }
+
+  .is-top .ranking-cover {
+    flex-basis: 45%;
+    order: -1;
+  }
+
+  /* 標題和數字各自占滿一列。 */
+  .is-top .ranking-text,
+  .is-top .ranking-value {
+    flex: 0 0 100%;
+    text-align: left;
   }
 
   .ranking-cover {

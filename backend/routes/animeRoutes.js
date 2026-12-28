@@ -8,12 +8,14 @@ import {
   chooseTitle,
   findLocalAnimeIds,
   formatAnimeCard,
+  formatSchedule,
   getActivePlatforms,
   getExpiringList,
   getFeaturedIds,
   getLocalAnime,
 } from '../services/animeData.js'
 import {
+  getAiringEpisodes,
   getAllTimeRanking,
   getAnimeByIds,
   getAnimeDetail,
@@ -24,7 +26,7 @@ import { getBangumiDetail } from '../services/bangumiProxy.js'
 import { saveReport } from '../services/reportService.js'
 import { createHttpError } from '../utils/httpError.js'
 import { htmlToText } from '../utils/textCleaner.js'
-import { getCurrentSeason } from '../utils/timeHelper.js'
+import { getCurrentSeason, getCurrentWeek } from '../utils/timeHelper.js'
 import { parseChoice, parseInteger } from '../utils/validators.js'
 
 const MAX_PAGE = 100
@@ -139,6 +141,14 @@ animeRoutes.get('/anime/featured', async (request, response) => {
   const featuredIds = getFeaturedIds()
   const mediaList = featuredIds.length > 0 ? await getAnimeByIds(featuredIds) : []
   response.json({ items: mediaList.map(formatAnimeCard) })
+})
+
+// 每日節目表：這一週（週一到週日）每天播出的集數
+animeRoutes.get('/anime/schedule', async (request, response) => {
+  const week = getCurrentWeek()
+  const episodes = await getAiringEpisodes(week[0].startAt, week[6].endAt)
+
+  response.json({ days: formatSchedule(week, episodes) })
 })
 
 // 動畫詳情。:anilistId 會符合任何文字，所以必須放在上面幾個固定網址之後。

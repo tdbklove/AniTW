@@ -8,8 +8,8 @@ const dataSources = [
 </script>
 
 <template>
-  <footer class="border-top py-4 mt-4">
-    <div class="container small text-body-secondary">
+  <footer class="site-footer py-5 mt-5">
+    <div class="container small">
       <p class="mb-2">
         本站只整理動畫資訊並連結到正版平台，不提供影片播放或下載。能否觀看與上架期限以各平台公告為準。
       </p>
@@ -41,3 +41,18 @@ const dataSources = [
     </div>
   </footer>
 </template>
+
+<style scoped>
+.site-footer {
+  border-top: 1px solid var(--site-line);
+  color: var(--bs-secondary-color);
+}
+
+.site-footer p {
+  max-width: 50em;
+}
+
+.site-footer a {
+  color: var(--site-text);
+}
+</style>

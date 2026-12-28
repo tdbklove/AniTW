@@ -1,30 +1,136 @@
 /* 全站共用的少量樣式。能用 Bootstrap class 完成的，不要寫在這裡。 */
 
-/* 網站配色：蓋掉 Bootstrap 預設的藍色。 */
+/* 淺色配色，後台使用。前台會在下面的 .site 換成深色。 */
 :root {
+  /* 放在季節色上面的深色文字 */
   --site-ink: #2a1a3e;
-  --site-coral: #d63a53;
-  --site-yellow: #ffc145;
-  --site-teal: #0f766f;
+  /* 一般文字 */
+  --site-text: #2a1a3e;
+  --site-violet: #5b3a9e;
+  /* 面板與淡色區塊的底色 */
+  --site-surface: #fff;
   --site-mist: #f4f0f9;
+  --site-line: #ddd4e6;
+  --site-radius: 12px;
 
-  --bs-body-color: var(--site-ink);
+  /* 數字用圓體，首頁的季節大字用宋體，其他文字都用黑體。 */
+  --site-number-font: 'Chiron GoRound TC Variable', 'Noto Sans TC Variable', sans-serif;
+  --site-cover-font: 'Noto Serif TC Variable', 'PMingLiU', serif;
+
+  /* 沒有指定季節的地方（例如沒有季度的電影）使用淡紫色。 */
+  --season-color: #d8c9f7;
+  --season-deep: #7561a8;
+
+  --bs-body-color: var(--site-text);
   --bs-body-color-rgb: 42, 26, 62;
   --bs-secondary-color: #645674;
+  --bs-border-color: var(--site-line);
   --bs-link-color-rgb: 91, 58, 158;
   --bs-link-hover-color-rgb: 42, 26, 62;
   --bs-body-font-family:
-    'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', sans-serif;
+    'Noto Sans TC Variable', 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei',
+    sans-serif;
+}
+
+/* 前台的影院黑配色。App.vue 會在 .site 加上 data-bs-theme="dark"，
+   讓 Bootstrap 元件先切換成深色，再由這裡換成我們自己的顏色。 */
+.site {
+  --site-bg: #0d0b10;
+  --site-ink: #120d14;
+  --site-text: #f5f1ea;
+  --site-surface: #1a1620;
+  --site-mist: #1a1620;
+  --site-line: #3a3146;
+
+  --bs-body-bg: var(--site-bg);
+  --bs-body-color: var(--site-text);
+  --bs-body-color-rgb: 245, 241, 234;
+  --bs-secondary-color: #a59dad;
+  --bs-border-color: var(--site-line);
+  --bs-link-color-rgb: 245, 241, 234;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+
+  /* 狀態色不跟著季節改變：紅色＝快下架，黃色＝要留意，藍色＝還有時間，灰色＝已到期。
+     黃色與藍色刻意和秋天的橘色、冬天的冰藍色錯開，才不會被當成一般重點色。 */
+  --bs-danger-rgb: 201, 56, 66;
+  --bs-warning-rgb: 242, 204, 92;
+  --bs-info-rgb: 111, 168, 214;
+  --bs-secondary-rgb: 92, 81, 105;
+
+  /* 錯誤訊息的文字、底色與框線 */
+  --bs-danger-text-emphasis: #f4a6ac;
+  --bs-danger-bg-subtle: #2e1318;
+  --bs-danger-border-subtle: #7a2a33;
+  background: var(--site-bg);
+  color: var(--site-text);
+}
+
+/* 前台的捲軸與網頁最外層也要是深色，捲到底回彈時才不會露出白邊。 */
+:root:has(.site) {
+  --bs-body-bg: #0d0b10;
+  color-scheme: dark;
+}
+
+/* 在任何元素加上 data-season="FALL"，裡面就能使用那一季的兩個顏色：
+   --season-color 是亮色，用在按鈕與重點，上面固定放深色文字（--site-ink）。
+   --season-deep 是暗色，用在大面積的地方，例如首頁大字，才不會搶走海報的注意力。 */
+[data-season='WINTER'] {
+  --season-color: #a9d8f5;
+  --season-deep: #3a7ba3;
+}
+
+[data-season='SPRING'] {
+  --season-color: #ffb0c8;
+  --season-deep: #b34d70;
+}
+
+[data-season='SUMMER'] {
+  --season-color: #5fd6c4;
+  --season-deep: #1f8375;
+}
+
+[data-season='FALL'] {
+  --season-color: #ffa64d;
+  --season-deep: #b3611a;
+}
+
+[data-season='NONE'] {
+  --season-color: #d8c9f7;
+  --season-deep: #7561a8;
+}
+
+/* 滿版色塊：內容仍然對齊 container，底色則延伸到畫面左右兩側。
+   border-image 只負責畫底色，不占空間，所以不會產生左右捲軸。 */
+.season-band {
+  margin-top: -1.5rem;
+  padding-block: 1.5rem;
+  border-image: linear-gradient(var(--site-surface), var(--site-surface)) fill 0 / 0 / 0 100vw;
 }
 
 h1,
 h2,
 h3,
 .h2,
+.h3,
 .h4,
 .h5,
 .h6 {
-  font-weight: 700;
+  font-weight: 800;
+}
+
+/* 頁面大標題 */
+.page-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 900;
+}
+
+.btn {
+  --bs-btn-border-radius: 50rem;
+  --bs-btn-font-weight: 700;
+}
+
+.btn-sm {
+  --bs-btn-border-radius: 50rem;
 }
 
 .btn-primary {
@@ -48,11 +154,76 @@ h3,
   --bs-btn-active-border-color: var(--site-ink);
 }
 
+/* 前台的主要按鈕使用季節色。 */
+.site .btn-primary {
+  --bs-btn-bg: var(--season-color);
+  --bs-btn-border-color: var(--season-color);
+  --bs-btn-color: var(--site-ink);
+  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-hover-color: var(--site-ink);
+  --bs-btn-active-bg: #fff;
+  --bs-btn-active-border-color: #fff;
+  --bs-btn-active-color: var(--site-ink);
+  --bs-btn-disabled-bg: #4a4155;
+  --bs-btn-disabled-border-color: #4a4155;
+  --bs-btn-disabled-color: #c9c2d1;
+}
+
+.site .btn-outline-primary {
+  --bs-btn-color: var(--site-text);
+  --bs-btn-border-color: #7d7289;
+  --bs-btn-hover-bg: var(--site-line);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-border-color: var(--season-color);
+  --bs-btn-active-bg: var(--season-color);
+  --bs-btn-active-border-color: var(--season-color);
+  --bs-btn-active-color: var(--site-ink);
+}
+
+/* 外框按鈕的紅字要用較亮的紅色，在深色背景上才看得清楚。 */
+.site .btn-outline-danger {
+  --bs-btn-color: var(--bs-danger-text-emphasis);
+  --bs-btn-border-color: var(--bs-danger-text-emphasis);
+  --bs-btn-hover-bg: rgb(var(--bs-danger-rgb));
+  --bs-btn-hover-border-color: rgb(var(--bs-danger-rgb));
+  --bs-btn-active-bg: rgb(var(--bs-danger-rgb));
+  --bs-btn-active-border-color: rgb(var(--bs-danger-rgb));
+}
+
 /* 分頁標籤與後台選單使用網站配色。 */
 .nav {
-  --bs-nav-link-color: var(--site-ink);
-  --bs-nav-link-hover-color: var(--site-ink);
-  --bs-nav-pills-link-active-bg: #5b3a9e;
+  --bs-nav-link-color: var(--site-text);
+  --bs-nav-link-hover-color: var(--site-violet);
+  --bs-nav-pills-border-radius: 50rem;
+  --bs-nav-pills-link-active-bg: var(--site-ink);
+}
+
+.nav-pills .nav-link {
+  font-weight: 700;
+}
+
+.site .nav {
+  --bs-nav-link-hover-color: var(--season-color);
+  --bs-nav-pills-link-active-bg: var(--season-color);
+  --bs-nav-pills-link-active-color: var(--site-ink);
+}
+
+/* 圓角面板，用來分開不同的資料。 */
+.panel {
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+}
+
+.alert {
+  --bs-alert-border-radius: var(--site-radius);
+}
+
+.alert-light {
+  --bs-alert-bg: var(--site-mist);
+  --bs-alert-color: var(--site-text);
+  --bs-alert-border-color: transparent;
 }
 
 /* 橫向排列的勾選框：讓方框與文字對齊，而且整塊都容易點到。 */
@@ -69,8 +240,14 @@ h3,
 /* 鍵盤操作時，清楚標出目前選到的項目。 */
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid var(--site-yellow);
+  outline: 3px solid var(--site-violet);
   outline-offset: 2px;
+}
+
+/* 深色背景上改用季節色，外框才看得清楚。 */
+[data-bs-theme='dark'] a:focus-visible,
+[data-bs-theme='dark'] button:focus-visible {
+  outline-color: var(--season-color);
 }
 
 /* 標題最多兩行，太長就用「…」省略，卡片高度才會整齊。 */
@@ -104,6 +281,32 @@ button:focus-visible {
   }
 }
 
+/* 後台表格：電腦版放在白色圓角面板裡。 */
+@media (min-width: 768px) {
+  .stack-table {
+    overflow: hidden;
+    border: 1px solid var(--site-line);
+    border-spacing: 0;
+    border-collapse: separate;
+    border-radius: var(--site-radius);
+    background: #fff;
+  }
+
+  .stack-table th,
+  .stack-table td {
+    padding: 0.75rem 1rem;
+  }
+
+  .stack-table thead th {
+    background: #e9e1f3;
+    font-size: 0.875rem;
+  }
+
+  .stack-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
 /* 後台表格：手機上改成一筆一張卡片，欄位名稱取自 td 的 data-label。 */
 @media (max-width: 767.98px) {
   .stack-table thead {
@@ -121,8 +324,9 @@ button:focus-visible {
   .stack-table tr {
     margin-bottom: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid #ddd4e6;
-    border-radius: 6px;
+    border: 1px solid var(--site-line);
+    border-radius: var(--site-radius);
+    background: #fff;
   }
 
   .stack-table td {

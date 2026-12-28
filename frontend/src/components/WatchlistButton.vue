@@ -42,7 +42,7 @@ function handleClick() {
       <i class="bi me-1" :class="saved ? 'bi-bookmark-fill' : 'bi-bookmark'" aria-hidden="true"></i>
       {{ label }}
     </button>
-    <p v-if="hasSaveError" class="small text-danger mt-1 mb-0" role="alert">
+    <p v-if="hasSaveError" class="small text-danger-emphasis mt-1 mb-0" role="alert">
       瀏覽器不允許儲存，請關閉無痕模式後再試。
     </p>
   </div>
@@ -53,13 +53,16 @@ function handleClick() {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 0 6px 0 6px;
-  background: rgb(42 26 62 / 82%);
-  color: var(--site-yellow);
+  border-radius: 0 10px;
+  background: rgb(13 11 16 / 78%);
+  color: #fff;
   font-size: 1.125rem;
 }
 
-.cover-button:hover {
-  background: var(--site-ink);
+/* 滑鼠移過或已經收藏時，用季節色標示。 */
+.cover-button:hover,
+.cover-button[aria-pressed='true'] {
+  background: var(--season-color);
+  color: var(--site-ink);
 }
 </style>

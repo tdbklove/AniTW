@@ -27,6 +27,25 @@ export function getSeasonLabel(year, season) {
   return `${year} ${option?.label ?? ''}`.trim()
 }
 
+/**
+ * 取得最近四季，由舊到新，最後一個是本季。
+ * @returns {{ year: number, season: string }[]}
+ */
+export function getRecentSeasons() {
+  const { year, season } = getCurrentSeason()
+  const currentIndex = seasonOptions.findIndex((option) => option.value === season)
+
+  // 從本季的下一個季節開始排，例如本季是夏番：去年秋番 → 冬番 → 春番 → 夏番。
+  return seasonOptions.map((_, offset) => {
+    const index = (currentIndex + 1 + offset) % seasonOptions.length
+    return {
+      // 排在本季後面的季節，今年還沒到，所以是去年的。
+      year: index > currentIndex ? year - 1 : year,
+      season: seasonOptions[index].value,
+    }
+  })
+}
+
 /** 產生年份選單，從明年到 1990 年；明年是為了查看已公布的新番。 */
 export function getYearOptions() {
   const newestYear = getCurrentSeason().year + 1

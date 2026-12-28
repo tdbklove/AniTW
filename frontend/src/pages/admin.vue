@@ -6,12 +6,15 @@ import { nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePageTitle } from '../composables/usePageTitle.js'
 import { clearAdminSession } from '../services/adminSession.js'
+import { getCurrentSeason } from '../utils/seasonHelper.js'
 
 usePageTitle('後台')
 
 const route = useRoute()
 const router = useRouter()
 const isMenuOpen = ref(false)
+// 後台選單的重點色跟前台一樣，使用本季的顏色。
+const { season } = getCurrentSeason()
 const openButton = ref(null)
 const closeButton = ref(null)
 
@@ -55,8 +58,8 @@ watch(
 </script>
 
 <template>
-  <div class="d-lg-flex min-vh-100">
-    <header class="navbar bg-dark d-lg-none px-3" data-bs-theme="dark">
+  <div class="admin-page d-lg-flex min-vh-100" :data-season="season">
+    <header class="admin-topbar navbar d-lg-none px-3" data-bs-theme="dark">
       <span class="navbar-brand">AniTW 後台</span>
       <button
         ref="openButton"
@@ -73,7 +76,8 @@ watch(
 
     <aside
       id="admin-menu"
-      class="admin-menu offcanvas-lg offcanvas-start text-bg-dark flex-shrink-0"
+      class="admin-menu offcanvas-lg offcanvas-start flex-shrink-0"
+      data-bs-theme="dark"
       :class="{ show: isMenuOpen }"
       aria-labelledby="admin-menu-title"
       @keydown.esc="closeMenu"
@@ -90,7 +94,7 @@ watch(
       </div>
 
       <nav class="offcanvas-body flex-column p-3" aria-label="後台導覽">
-        <h2 class="h5 px-3 py-2 d-none d-lg-block">AniTW 後台</h2>
+        <h2 class="h4 px-3 py-2 d-none d-lg-block">AniTW 後台</h2>
         <ul class="nav nav-pills flex-column w-100">
           <li v-for="item in menuItems" :key="item.to" class="nav-item">
             <RouterLink class="nav-link link-light py-2" exact-active-class="active" :to="item.to">
@@ -119,6 +123,22 @@ watch(
 </template>
 
 <style scoped>
+.admin-page {
+  background: var(--site-mist);
+}
+
+/* Bootstrap 在電腦版會強制把 offcanvas-lg 變成透明，所以這裡需要 !important。 */
+.admin-topbar,
+.admin-menu {
+  background: var(--site-ink) !important;
+  color: #fff;
+}
+
+.admin-menu .nav-link.active {
+  background: var(--season-color);
+  color: var(--site-ink) !important;
+}
+
 .admin-content {
   min-width: 0;
 }
@@ -126,7 +146,11 @@ watch(
 /* 電腦版固定左側選單寬度；手機版寬度由 Bootstrap 決定。 */
 @media (min-width: 992px) {
   .admin-menu {
+    /* 內容很長時，選單會固定在畫面上，不用捲回最上面才能換頁。 */
+    position: sticky;
+    top: 0;
     width: 240px;
+    height: 100vh;
   }
 }
 </style>

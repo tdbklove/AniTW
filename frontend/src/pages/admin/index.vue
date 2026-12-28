@@ -29,7 +29,7 @@ onMounted(load)
 </script>
 
 <template>
-  <h1 class="h2 mb-4">後台總覽</h1>
+  <h1 class="page-title mb-4">後台總覽</h1>
   <LoadingSpinner v-if="isLoading" />
   <ErrorMessage v-else-if="errorMessage" :message="errorMessage" @retry="load" />
 
@@ -39,7 +39,7 @@ onMounted(load)
       <div v-for="task in tasks" :key="task.to" class="col-12 col-md-4">
         <RouterLink class="task-link" :to="task.to">
           <span>{{ task.label }}</span>
-          <strong class="fs-3">{{ task.value }}</strong>
+          <strong>{{ task.value }}</strong>
         </RouterLink>
       </div>
     </div>
@@ -73,15 +73,22 @@ onMounted(load)
 .task-link {
   display: flex;
   flex-direction: column;
-  padding: 1rem;
-  border: 1px solid #ddd4e6;
-  border-radius: 6px;
+  padding: 1.25rem;
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-radius);
+  background: #fff;
   color: var(--site-ink);
   text-decoration: none;
 }
 
+.task-link strong {
+  font-family: var(--site-number-font);
+  font-size: 2.25rem;
+  font-weight: 900;
+}
+
 .task-link:hover {
   border-color: var(--site-ink);
-  background: var(--site-mist);
+  background: var(--season-color);
 }
 </style>

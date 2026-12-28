@@ -42,7 +42,7 @@ watch(
 .cover {
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--site-mist);
 }
 

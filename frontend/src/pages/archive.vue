@@ -42,11 +42,14 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
 </script>
 
 <template>
-  <h1 class="h2 mb-3">{{ seasonLabel }}動畫</h1>
-  <SeasonSelector class="mb-4" v-bind="filters" @change="updateFilters" />
+  <!-- 選哪一季，標題區就換成那一季的顏色 -->
+  <header class="season-band mb-4" :data-season="filters.season">
+    <h1 class="page-title season-title mb-3">{{ seasonLabel }}動畫</h1>
+    <SeasonSelector v-bind="filters" @change="updateFilters" />
+  </header>
 
   <AnimeGrid v-if="items.length > 0" :items="items" />
-  <p v-else-if="!isLoading && !errorMessage" class="alert alert-light border">
+  <p v-else-if="!isLoading && !errorMessage" class="alert alert-light">
     這一季還沒有動畫資料，請換一個季度看看。
   </p>
 
@@ -54,3 +57,9 @@ useRouteWatch(() => JSON.stringify(filters.value), reload)
   <ErrorMessage v-else-if="errorMessage" class="mt-4" :message="errorMessage" @retry="loadMore" />
   <InfiniteScroll v-else-if="hasNextPage" @load="loadMore" />
 </template>
+
+<style scoped>
+.season-title {
+  color: var(--season-color);
+}
+</style>

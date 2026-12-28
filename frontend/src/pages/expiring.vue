@@ -36,7 +36,7 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
 </script>
 
 <template>
-  <h1 class="h2 mb-2">下架倒數</h1>
+  <h1 class="page-title mb-2">下架倒數</h1>
   <p class="text-body-secondary">即將從正版平台下架的作品，越快到期的排越前面。</p>
 
   <form class="row g-3 mb-4" @submit.prevent>
@@ -63,7 +63,7 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
   <LoadingSpinner v-if="isLoading" />
   <ErrorMessage v-else-if="errorMessage" :message="errorMessage" @retry="load" />
   <ExpiringList v-else-if="data?.items.length" :items="data.items" />
-  <div v-else-if="data" class="alert alert-light border">
+  <div v-else-if="data" class="alert alert-light">
     <template v-if="hasFilter">
       這個條件下沒有即將下架的作品。
       <RouterLink to="/expiring">查看全部</RouterLink>

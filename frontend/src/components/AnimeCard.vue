@@ -4,28 +4,13 @@
 import { computed } from 'vue'
 import CoverImage from './CoverImage.vue'
 import WatchlistButton from './WatchlistButton.vue'
-import { getFormatLabel, getShortPlatformName } from '../utils/textHelper.js'
+import { getFormatLabel, getPlatformText } from '../utils/textHelper.js'
 
 const props = defineProps({
   anime: { type: Object, required: true },
 })
 
-// 想看清單沒有平台資料，所以 streamingStatus 可能是空的，這時不顯示平台文字。
-const platformText = computed(() => {
-  const { streamingStatus, links } = props.anime
-
-  if (streamingStatus === 'available') {
-    // Set 用來去除重複名稱，例如同一平台有國語版與日語版兩個連結。
-    const names = [...new Set(links.map((link) => getShortPlatformName(link.platformName)))]
-    return names.length > 2 ? `${names[0]}等 ${names.length} 個平台` : names.join('、')
-  }
-
-  const messages = {
-    none_confirmed: '台灣沒有已知的正版平台',
-    unknown: '平台資料整理中',
-  }
-  return messages[streamingStatus] ?? ''
-})
+const platformText = computed(() => getPlatformText(props.anime))
 </script>
 
 <template>
@@ -46,9 +31,9 @@ const platformText = computed(() => {
 
     <p class="small text-body-secondary mb-1">
       <span v-if="anime.averageScore">
-        <i class="bi bi-star-fill score-star" aria-hidden="true"></i>
+        <i class="bi bi-star-fill score-star me-1" aria-hidden="true"></i>
         <span class="visually-hidden">AniList 評分</span>
-        <strong class="text-body">{{ anime.averageScore }}</strong>
+        <strong class="score text-body">{{ anime.averageScore }}</strong>
       </span>
       <span v-else>尚無評分</span>
       <span class="ms-2">{{ getFormatLabel(anime.format) }}</span>
@@ -59,12 +44,26 @@ const platformText = computed(() => {
       class="small mb-0 text-clamp-2"
       :class="anime.streamingStatus === 'available' ? 'platform-available' : 'text-body-secondary'"
     >
+      <i
+        v-if="anime.streamingStatus === 'available'"
+        class="bi bi-play-circle-fill"
+        aria-hidden="true"
+      ></i>
       {{ platformText }}
     </p>
   </article>
 </template>
 
 <style scoped>
+/* 滑鼠移過時，封面外圍出現季節色外框。用 outline 不會推動其他內容。 */
+.anime-card :deep(.cover) {
+  outline: 0 solid var(--season-color);
+}
+
+.anime-card:hover :deep(.cover) {
+  outline-width: 5px;
+}
+
 .card-bookmark {
   position: absolute;
   top: 0;
@@ -73,16 +72,16 @@ const platformText = computed(() => {
 }
 
 .score-star {
-  color: #b87900;
+  color: var(--season-color);
+}
+
+.score {
+  font-family: var(--site-number-font);
+  font-weight: 800;
 }
 
 .platform-available {
-  color: var(--site-teal);
+  color: var(--season-color);
   font-weight: 700;
-}
-
-.anime-card:hover h3 {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 </style>

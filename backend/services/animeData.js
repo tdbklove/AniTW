@@ -8,6 +8,9 @@ import { buildWatchUrl } from '../utils/urlBuilder.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+// 節目表不列出很少人看的短片，避免把大家想找的作品擠到很下面。
+const MIN_POPULARITY_FOR_SCHEDULE = 1000
+
 // LEFT JOIN 代表「就算沒有人工覆蓋資料，也要列出這部動畫」。
 const findAnime = db.prepare(`
   SELECT
@@ -174,6 +177,8 @@ export function formatAnimeCard(media) {
     title,
     titleNative: media.title.native ?? media.title.romaji,
     coverImage: media.coverImage.extraLarge ?? media.coverImage.large,
+    // 橫幅圖不是每部都有，沒有時是 null。
+    bannerImage: media.bannerImage ?? null,
     format: media.format,
     status: media.status,
     episodes: media.episodes,
@@ -186,6 +191,40 @@ export function formatAnimeCard(media) {
     streamingStatus: getStreamingStatus(localAnime, links),
     links,
   }
+}
+
+/**
+ * 把一週播出的集數分到每一天，變成節目表資料。
+ * @param {object[]} week timeHelper.js 的 getCurrentWeek 結果
+ * @param {object[]} episodes 依播出時間排序的集數
+ * @returns {object[]} 七天的資料，每天的 items 是當天播出的作品
+ */
+export function formatSchedule(week, episodes) {
+  return week.map(({ date, isToday, startAt, endAt }) => {
+    // 有些作品會同時上架好幾集，用「動畫＋時間」當鍵，合併成一筆。
+    const itemsByKey = new Map()
+
+    for (const { media, episode, airingAt } of episodes) {
+      if (airingAt < startAt || airingAt >= endAt) {
+        continue
+      }
+
+      const key = `${media.id}-${airingAt}`
+      const existingItem = itemsByKey.get(key)
+      if (existingItem) {
+        existingItem.lastEpisode = episode
+      } else {
+        const card = formatAnimeCard(media)
+        itemsByKey.set(key, { ...card, airingAt, firstEpisode: episode, lastEpisode: episode })
+      }
+    }
+
+    // 台灣已經看得到的作品，就算比較冷門也要列出。
+    const items = [...itemsByKey.values()].filter(
+      (item) => item.popularity >= MIN_POPULARITY_FOR_SCHEDULE || item.links.length > 0,
+    )
+    return { date, isToday, items }
+  })
 }
 
 /**

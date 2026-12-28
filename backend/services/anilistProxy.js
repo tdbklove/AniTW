@@ -12,6 +12,9 @@ const HOUR_MS = 60 * MINUTE_MS
 // 高評分榜的最低收藏人數，避免很少人看的作品衝到前面。
 const MIN_POPULARITY_FOR_SCORE_RANKING = 10000
 
+// 節目表最多抓幾頁，一頁 50 集。
+const MAX_AIRING_PAGES = 8
+
 const sortOptions = {
   popularity: ['POPULARITY_DESC', 'ID'],
   score: ['SCORE_DESC', 'ID'],
@@ -24,6 +27,7 @@ const cardFields = `
     id
     title { native romaji english }
     coverImage { extraLarge large }
+    bannerImage
     format
     status
     episodes
@@ -145,8 +149,10 @@ export function getSeasonAnime({ year, season, sort, page, perPage = 24 }) {
     }
     ${cardFields}
   `
-  return getWithCache(`anilist:season:${year}:${season}:${sort}:${perPage}:${page}`, HOUR_MS, () =>
-    fetchPage(query, { year, season, sort: sortOptions[sort], page, perPage }),
+  return getWithCache(
+    `anilist:season:v2:${year}:${season}:${sort}:${perPage}:${page}`,
+    HOUR_MS,
+    () => fetchPage(query, { year, season, sort: sortOptions[sort], page, perPage }),
   )
 }
 
@@ -247,6 +253,50 @@ export function getAnimeByIds(anilistIds) {
   return getWithCache(`anilist:ids:${sortedIds.join(',')}`, 24 * HOUR_MS, async () => {
     const { media } = await fetchPage(query, { ids: sortedIds })
     return media
+  })
+}
+
+/**
+ * 取得一段時間內播出的每一集，給每日節目表使用。
+ * @param {number} startAt 開始時間（秒）
+ * @param {number} endAt 結束時間（秒），不包含這個時間點
+ * @returns {Promise<{ episode: number, airingAt: number, media: object }[]>} 依播出時間排序
+ */
+export function getAiringEpisodes(startAt, endAt) {
+  const query = `
+    query ($after: Int, $before: Int, $page: Int) {
+      Page(page: $page, perPage: 50) {
+        pageInfo { hasNextPage }
+        airingSchedules(airingAt_greater: $after, airingAt_lesser: $before, sort: TIME) {
+          episode
+          airingAt
+          media { ...CardFields isAdult countryOfOrigin }
+        }
+      }
+    }
+    ${cardFields}
+  `
+  return getWithCache(`anilist:airing:${startAt}:${endAt}`, HOUR_MS, async () => {
+    const episodes = []
+
+    // 一頁最多 50 集，一週通常要抓 3 到 4 頁；設定上限避免意外抓個不停。
+    for (let page = 1; page <= MAX_AIRING_PAGES; page += 1) {
+      // AniList 的 greater 不包含等於，所以往前 1 秒，才不會漏掉整點播出的集數。
+      const variables = { after: startAt - 1, before: endAt, page }
+      const { Page } = await callAnilist(query, variables)
+      episodes.push(...Page.airingSchedules)
+      if (!Page.pageInfo.hasNextPage) {
+        break
+      }
+    }
+
+    // 播出時間的查詢無法直接加上 isAdult: false，所以取得後再排除成人作品，
+    // 同時只留下日本動畫。
+    const japaneseEpisodes = episodes.filter(
+      ({ media }) => !media.isAdult && media.countryOfOrigin === 'JP',
+    )
+    saveAnimeList(japaneseEpisodes.map((item) => item.media))
+    return japaneseEpisodes
   })
 }
 

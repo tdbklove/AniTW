@@ -66,9 +66,9 @@ useRouteWatch(() => activeStatus.value, load)
 </script>
 
 <template>
-  <h1 class="h2 mb-3">訪客回報</h1>
+  <h1 class="page-title mb-3">訪客回報</h1>
 
-  <ul class="nav nav-tabs mb-3">
+  <ul class="nav nav-pills gap-1 mb-3">
     <li v-for="option in statusOptions" :key="option.value" class="nav-item">
       <RouterLink
         class="nav-link"
@@ -160,7 +160,7 @@ useRouteWatch(() => activeStatus.value, load)
       </tr>
     </tbody>
   </table>
-  <p v-else-if="data" class="alert alert-light border">
+  <p v-else-if="data" class="alert alert-light">
     {{ activeStatus === 'open' ? '沒有需要處理的回報。' : '這裡還沒有紀錄。' }}
   </p>
 </template>

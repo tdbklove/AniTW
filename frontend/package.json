@@ -9,6 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/chiron-goround-tc": "^6.0.0",
+    "@fontsource-variable/noto-sans-tc": "^6.0.0",
+    "@fontsource-variable/noto-serif-tc": "^6.0.0",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
     "vue": "^3.5.48",

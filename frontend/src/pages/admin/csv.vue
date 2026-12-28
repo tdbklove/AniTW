@@ -111,8 +111,8 @@ watch(uploadType, clearPreview)
 </script>
 
 <template>
-  <h1 class="h2 mb-3">CSV 批次修改</h1>
-  <p class="d-md-none alert alert-light border">手機可以下載和上傳，填寫建議使用電腦。</p>
+  <h1 class="page-title mb-3">CSV 批次修改</h1>
+  <p class="d-md-none alert alert-light">手機可以下載和上傳，填寫建議使用電腦。</p>
 
   <section class="mb-5">
     <h2 class="h4 mb-3">下載報表</h2>

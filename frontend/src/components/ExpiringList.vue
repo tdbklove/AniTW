@@ -12,15 +12,11 @@ defineProps({
 <template>
   <ul class="row row-cols-1 row-cols-md-2 g-3 list-unstyled mb-0">
     <li v-for="item in items" :key="item.link.id" class="col">
-      <article class="expiring-item position-relative d-flex gap-3 h-100">
-        <CoverImage class="expiring-cover" :src="item.coverImage" />
-        <div class="min-width-0 flex-grow-1">
-          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-            <ExpiringBadge :expire-at="item.link.expireAt" />
-            <span class="small text-body-secondary">
-              {{ formatTaiwanTime(item.link.expireAt) }}
-            </span>
-          </div>
+      <!-- 做成票券的樣子：左邊票根寫剩幾天，右邊是作品資料 -->
+      <article class="ticket panel position-relative d-flex h-100">
+        <ExpiringBadge class="ticket-stub" :expire-at="item.link.expireAt" />
+        <CoverImage class="ticket-cover" :src="item.coverImage" />
+        <div class="ticket-text">
           <h3 class="h6 mb-1 text-clamp-2">
             <RouterLink
               class="stretched-link text-reset text-decoration-none"
@@ -29,8 +25,11 @@ defineProps({
               {{ item.title }}
             </RouterLink>
           </h3>
-          <p class="small mb-0">{{ item.link.platformName }}</p>
-          <p v-if="item.link.expireNote" class="small text-body-secondary mt-1 mb-0">
+          <p class="small fw-bold mb-1">{{ item.link.platformName }}</p>
+          <p class="small text-body-secondary mb-0">
+            {{ formatTaiwanTime(item.link.expireAt) }}
+          </p>
+          <p v-if="item.link.expireNote" class="small text-body-secondary mb-0">
             {{ item.link.expireNote }}
           </p>
         </div>
@@ -40,23 +39,38 @@ defineProps({
 </template>
 
 <style scoped>
-.expiring-item {
-  padding: 0.75rem;
-  border: 1px solid #ddd4e6;
-  border-radius: 6px;
+.ticket {
+  overflow: hidden;
 }
 
-.expiring-item:hover {
-  border-color: var(--site-ink);
+.ticket:hover {
+  border-color: var(--season-color);
 }
 
-.expiring-cover {
-  flex: 0 0 72px;
+/* 票根：右側的虛線代表撕票的位置。 */
+.ticket-stub {
+  display: flex;
+  flex: 0 0 6rem;
+  align-items: center;
+  justify-content: center;
+  border-right: 3px dashed var(--site-surface);
+  border-radius: 0;
+  padding-inline: 0.25rem;
+  font-family: var(--site-number-font);
+  font-size: 1.125rem;
+  font-weight: 900;
+}
+
+.ticket-cover {
+  flex: 0 0 76px;
   align-self: flex-start;
+  margin: 0.75rem 0 0.75rem 0.75rem;
 }
 
-/* 讓長標題可以換行，不會把版面撐寬。 */
-.min-width-0 {
+/* min-width: 0 讓長標題可以換行，不會把版面撐寬。 */
+.ticket-text {
+  flex-grow: 1;
   min-width: 0;
+  padding: 0.75rem;
 }
 </style>

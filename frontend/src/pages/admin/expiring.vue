@@ -104,7 +104,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <h1 class="h2 mb-4">下架發布</h1>
+  <h1 class="page-title mb-4">下架發布</h1>
 
   <section class="mb-5">
     <h2 class="h4 mb-3">各平台的下架公告</h2>
@@ -115,7 +115,7 @@ onMounted(() => {
     />
     <ul class="list-unstyled row g-2 mb-2">
       <li v-for="platform in activePlatforms" :key="platform.id" class="col-12 col-md-6 col-xl-4">
-        <div class="border rounded p-3 h-100">
+        <div class="panel p-3 h-100">
           <a
             v-if="platform.noticeUrl"
             class="fw-bold"
@@ -143,7 +143,7 @@ onMounted(() => {
       :error="publishAction.errorMessage.value"
     />
 
-    <form v-if="selectedAnime" class="border rounded p-3 row g-3 mx-0" @submit.prevent="publish">
+    <form v-if="selectedAnime" class="panel p-3 row g-3 mx-0" @submit.prevent="publish">
       <div class="col-12"><AnimeSummary :anime="selectedAnime" /></div>
       <div class="col-12 col-md-6">
         <label class="form-label" for="publish-target">平台</label>
@@ -264,6 +264,6 @@ onMounted(() => {
         </tr>
       </tbody>
     </table>
-    <p v-else class="alert alert-light border">還沒有設定下架倒數。</p>
+    <p v-else class="alert alert-light">還沒有設定下架倒數。</p>
   </section>
 </template>

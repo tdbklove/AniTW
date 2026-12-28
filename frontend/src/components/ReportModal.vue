@@ -259,12 +259,13 @@ defineExpose({ open })
   width: min(480px, calc(100vw - 2rem));
   padding: 0;
   border: 0;
-  border-radius: 8px;
-  color: var(--site-ink);
+  border-radius: var(--site-radius);
+  background: var(--site-surface);
+  color: var(--site-text);
 }
 
 .report-dialog::backdrop {
-  background: rgb(42 26 62 / 65%);
+  background: rgb(0 0 0 / 75%);
 }
 
 /* Bootstrap 的 modal 樣式需要這些變數，平常由外層的 .modal 提供。 */
@@ -272,10 +273,10 @@ defineExpose({ open })
   --bs-modal-padding: 1rem;
   --bs-modal-header-padding: 1rem;
   --bs-modal-header-border-width: 1px;
-  --bs-modal-header-border-color: #ddd4e6;
+  --bs-modal-header-border-color: var(--site-line);
   --bs-modal-footer-gap: 0.5rem;
   --bs-modal-footer-border-width: 1px;
-  --bs-modal-footer-border-color: #ddd4e6;
+  --bs-modal-footer-border-color: var(--site-line);
   --bs-modal-title-line-height: 1.5;
 }
 

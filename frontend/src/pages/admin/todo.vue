@@ -115,9 +115,9 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
 </script>
 
 <template>
-  <h1 class="h2 mb-3">待補清單</h1>
+  <h1 class="page-title mb-3">待補清單</h1>
 
-  <ul class="nav nav-tabs mb-3">
+  <ul class="nav nav-pills gap-1 mb-3">
     <li class="nav-item">
       <RouterLink
         class="nav-link"
@@ -289,7 +289,7 @@ useRouteWatch(() => JSON.stringify(filters.value), load)
       </tr>
     </tbody>
   </table>
-  <p v-else-if="checkedCount === 0" class="alert alert-light border">這一頁沒有動畫。</p>
+  <p v-else-if="checkedCount === 0" class="alert alert-light">這一頁沒有動畫。</p>
   <p v-else class="alert alert-success">
     {{ activeIssue ? '這一頁的動畫沒有這個問題。' : '這一頁的資料都補齊了。' }}
   </p>

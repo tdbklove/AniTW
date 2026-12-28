@@ -10,6 +10,7 @@ const searchKeyword = ref('')
 
 const navigationItems = [
   { to: '/', label: '首頁' },
+  { to: '/schedule', label: '節目表' },
   { to: '/archive', label: '歷年總覽' },
   { to: '/ranking', label: '排行榜' },
   { to: '/expiring', label: '下架倒數' },
@@ -38,9 +39,9 @@ function submitSearch() {
 </script>
 
 <template>
-  <nav class="navbar navbar-expand-lg site-navbar" data-bs-theme="dark" aria-label="主要導覽">
+  <nav class="navbar navbar-expand-lg site-navbar" aria-label="主要導覽">
     <div class="container">
-      <RouterLink class="navbar-brand fw-bold" to="/">
+      <RouterLink class="navbar-brand" to="/">
         <i class="bi bi-play-fill" aria-hidden="true"></i> AniTW
       </RouterLink>
 
@@ -74,7 +75,7 @@ function submitSearch() {
             placeholder="搜尋動畫名稱"
             aria-label="搜尋動畫名稱"
           />
-          <button class="btn btn-warning flex-shrink-0" type="submit">搜尋</button>
+          <button class="btn btn-primary flex-shrink-0" type="submit">搜尋</button>
         </form>
       </div>
     </div>
@@ -84,10 +85,27 @@ function submitSearch() {
 <style scoped>
 .site-navbar {
   --bs-navbar-color: rgb(255 255 255 / 80%);
-  background: var(--site-ink);
+  background: var(--site-bg);
+}
+
+.navbar-brand {
+  font-size: 1.5rem;
+  font-weight: 900;
 }
 
 .navbar-brand i {
-  color: var(--site-yellow);
+  color: var(--season-color);
+}
+
+/* 目前所在的頁面，用季節色標示。 */
+.nav-link.active {
+  color: var(--season-color);
+  font-weight: 700;
+}
+
+.form-control {
+  border-color: transparent;
+  border-radius: 50rem;
+  background: rgb(255 255 255 / 14%);
 }
 </style>

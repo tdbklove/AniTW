@@ -152,7 +152,7 @@ useRouteWatch(
 </script>
 
 <template>
-  <h1 class="h2 mb-3">動畫管理</h1>
+  <h1 class="page-title mb-3">動畫管理</h1>
   <AnimeAutocomplete class="mb-4" label="找動畫來編輯" @select="openAnime" />
 
   <!-- 沒有選動畫：顯示編輯過的動畫 -->
@@ -171,14 +171,14 @@ useRouteWatch(
         class="col-12 col-md-6 col-xl-4"
       >
         <RouterLink
-          class="d-block border rounded p-3 h-100 text-reset text-decoration-none"
+          class="d-block panel p-3 h-100 text-reset text-decoration-none"
           :to="{ query: { id: item.anilistId } }"
         >
           <AnimeSummary :anime="item" />
         </RouterLink>
       </li>
     </ul>
-    <p v-else class="alert alert-light border">還沒有編輯過的動畫，可以從上方搜尋開始。</p>
+    <p v-else class="alert alert-light">還沒有編輯過的動畫，可以從上方搜尋開始。</p>
   </template>
 
   <LoadingSpinner v-else-if="detail.isLoading.value" />
@@ -212,7 +212,7 @@ useRouteWatch(
       </p>
 
       <ul class="list-unstyled d-grid gap-2">
-        <li v-for="link in anime.links" :key="link.id" class="border rounded p-3">
+        <li v-for="link in anime.links" :key="link.id" class="panel p-3">
           <LinkForm
             v-if="editingLinkId === link.id && platformList.length > 0"
             :link="link"
@@ -258,7 +258,7 @@ useRouteWatch(
             </div>
           </div>
         </li>
-        <li v-if="editingLinkId === 'new' && platformList.length > 0" class="border rounded p-3">
+        <li v-if="editingLinkId === 'new' && platformList.length > 0" class="panel p-3">
           <h3 class="h6">新增連結</h3>
           <LinkForm
             :platforms="platformList"

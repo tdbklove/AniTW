@@ -19,12 +19,17 @@ const emptyMessage = computed(() =>
 </script>
 
 <template>
-  <p v-if="links.length === 0" class="alert alert-light border">{{ emptyMessage }}</p>
+  <p v-if="links.length === 0" class="alert alert-light">{{ emptyMessage }}</p>
 
   <ul v-else class="list-unstyled d-grid gap-2 mb-0">
     <li v-for="link in links" :key="link.id" class="platform-item">
       <a class="platform-link" :href="link.url" target="_blank" rel="noopener noreferrer">
-        <span class="platform-dot" :class="`bg-${link.color}`" aria-hidden="true"></span>
+        <!-- 顏色由後台設定；-emphasis 是 Bootstrap 為深色背景準備的較亮版本 -->
+        <i
+          class="platform-icon bi bi-play-circle-fill"
+          :class="`text-${link.color}-emphasis`"
+          aria-hidden="true"
+        ></i>
         <span class="platform-name">
           {{ link.platformName }}
           <small v-if="link.isSearchLink" class="d-block fw-normal">到平台搜尋這部作品</small>
@@ -53,34 +58,35 @@ const emptyMessage = computed(() =>
 
 <style scoped>
 .platform-item {
-  border: 1px solid #ddd4e6;
-  border-radius: 6px;
+  border-radius: var(--site-radius);
+  background: var(--site-mist);
 }
 
 .platform-link {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-height: 52px;
+  min-height: 60px;
   padding: 0.625rem 0.875rem;
-  border-radius: 5px 5px 0 0;
-  color: var(--site-ink);
+  border-radius: var(--site-radius);
+  color: var(--site-text);
   text-decoration: none;
 }
 
+/* 滑鼠移過時整塊變亮，表示可以點。 */
 .platform-link:hover {
-  background: var(--site-mist);
+  background: var(--site-line);
 }
 
-.platform-dot {
-  flex: 0 0 10px;
-  height: 10px;
-  border-radius: 50%;
+.platform-icon {
+  font-size: 1.75rem;
+  line-height: 1;
 }
 
 .platform-name {
   flex-grow: 1;
   min-width: 0;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 

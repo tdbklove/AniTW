@@ -98,3 +98,32 @@ export function formatTaiwanTime(time) {
 export function getShortPlatformName(name) {
   return name.replace(/（.*?）/g, '').trim()
 }
+
+/** 只取時間，例如「23:30」。airingAt 是 AniList 提供的秒數。 */
+export function formatAiringTime(airingAt) {
+  return new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(airingAt * 1000))
+}
+
+/**
+ * 把一部動畫的台灣平台整理成一句短文字，卡片、首頁與節目表共用。
+ * @param {object} anime 動畫資料；想看清單沒有平台資料，會回傳空字串
+ * @returns {string} 例如「巴哈姆特動畫瘋、木棉花 Muse TW」
+ */
+export function getPlatformText({ streamingStatus, links }) {
+  if (streamingStatus === 'available') {
+    // Set 用來去除重複名稱，例如同一平台有國語版與日語版兩個連結。
+    const names = [...new Set(links.map((link) => getShortPlatformName(link.platformName)))]
+    return names.length > 2 ? `${names[0]}等 ${names.length} 個平台` : names.join('、')
+  }
+
+  const messages = {
+    none_confirmed: '台灣沒有已知的正版平台',
+    unknown: '平台資料整理中',
+  }
+  return messages[streamingStatus] ?? ''
+}

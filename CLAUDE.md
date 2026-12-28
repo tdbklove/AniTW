@@ -104,6 +104,9 @@ anime-tw-guide/
 │       │   ├── ErrorMessage.vue     # 載入失敗提示與重新載入按鈕
 │       │   ├── InfiniteScroll.vue   # 無限捲動，快到底部時通知頁面載入下一頁
 │       │   ├── LoadingSpinner.vue   # 載入中轉圈動畫
+│       │   ├── MagazineCover.vue    # 首頁雜誌風主視覺：大字「秋番」＋第一名海報（滾動視差）
+│       │   ├── PosterRail.vue       # 橫向滑動的海報列（首頁人氣排行）
+│       │   ├── ScheduleItem.vue     # 節目表的一格（首頁「今天播出」與節目表頁面共用）
 │       │   ├── AnimeSummary.vue     # 後台列表的動畫資訊（封面、標題、類型、年份）
 │       │   ├── LinkForm.vue         # 後台平台連結表單（可貼網址、即時預覽）
 │       │   └── ActionMessage.vue    # 後台動作的成功／失敗訊息
@@ -112,10 +115,12 @@ anime-tw-guide/
 │       │   ├── usePagedAnime.js     # 無限捲動的分頁載入，按上一頁回來時恢復清單
 │       │   ├── useRouteWatch.js     # 網址條件改變時重新載入
 │       │   ├── usePageTitle.js      # 瀏覽器分頁標題
+│       │   ├── useParallax.js       # 滾動視差，把捲動距離寫進 CSS 變數 --parallax
 │       │   ├── useWatchlist.js      # 想看清單（localStorage）
 │       │   └── useAdminAction.js    # 後台按鈕的送出流程（儲存中、成功、失敗）
 │       └── pages/                   # 【檔案路由資料夾】檔名直接決定網址！
 │           ├── index.vue            # /               → 首頁（當季新番＋即將下架區塊）
+│           ├── schedule.vue         # /schedule       → 每日追番節目表
 │           ├── archive.vue          # /archive        → 歷年／每季動畫總覽
 │           ├── ranking.vue          # /ranking        → 人氣排行榜
 │           ├── expiring.vue         # /expiring       → 下架倒數專區
@@ -176,6 +181,7 @@ anime-tw-guide/
 | 檔案路徑（`frontend/src/pages/` 底下） | 自動產生的網址 | 用途 |
 | :--- | :--- | :--- |
 | `index.vue` | `/` | 前台首頁（含「即將下架」預覽列） |
+| `schedule.vue` | `/schedule` | **每日追番節目表**（本週週一到週日） |
 | `archive.vue` | `/archive` | 歷年／每季動畫總覽 |
 | `ranking.vue` | `/ranking` | 人氣排行榜 |
 | `expiring.vue` | `/expiring` | **下架倒數專區**（依到期日由近到遠排序） |
@@ -199,11 +205,22 @@ anime-tw-guide/
 ## 4. 前台與後台功能規劃
 
 ### 4.1 前台頁面（一般訪客）
-- **首頁（`pages/index.vue`）**：自動判斷當季新番（1–3 月 `WINTER`、4–6 月 `SPRING`、7–9 月 `SUMMER`、10–12 月 `FALL`），並展示「即將下架提醒」預覽區（最接近到期的 4–6 部）。
+- **首頁（`pages/index.vue`）**：自動判斷當季新番（1–3 月 `WINTER`、4–6 月 `SPRING`、7–9 月 `SUMMER`、10–12 月 `FALL`），由上到下依序是：
+  1. **雜誌風主視覺**：超大季節字＋本季第一名的海報，捲動時有視差效果。只放第一名，因為每部作品的橫幅圖大小與構圖不一，不容易每季都找到合適的圖。
+  2. **本季人氣排行**：可左右滑動的海報列，共 10 部。
+  3. **台灣現在就能看**：一般卡片排列，不使用橫向捲動，最多 12 部。
+  4. **今天播出**：今天人氣最高的 8 部，依播出時間排列，可前往完整節目表。
+  5. **即將下架提醒**（最接近到期的 4 部）、站長精選與最近四季。
+- **每日節目表（`pages/schedule.vue`）**：
+  - 顯示本週（台灣時間週一到週日）播出的集數；電腦版七天並排，手機與平板一次看一天。
+  - 可依平台篩選，或「只看想看清單」。
+  - 時間來自 AniList 的日本播出時間，畫面必須註明「各平台的上架時間可能比較晚」。
+  - 不列出收藏人數低於 1,000 的短片（`MIN_POPULARITY_FOR_SCHEDULE`），但台灣已有平台的作品一律列出。
+  - 這支查詢無法直接加 `isAdult: false`，所以改為取得 `isAdult` 後在後端排除，並且只留日本動畫。
 - **下架倒數專區（`pages/expiring.vue`）**：
   - 列出所有 `is_available = 1` 且有填寫 `expire_at`（尚未過期超過 1 天）的作品，**依到期時間由近到遠排序**。
   - 提供平台篩選；只列出已確認台灣可看的連結。
-  - 使用 `ExpiringBadge.vue`：`<= 3` 天紅色 `bg-danger`、`4–14` 天黃色 `bg-warning text-dark`、`>= 15` 天藍色 `bg-info text-dark`。
+  - 使用 `ExpiringBadge.vue`：`<= 3` 天紅色 `text-bg-danger`、`4–14` 天黃色 `text-bg-warning`、`>= 15` 天藍色 `text-bg-info`（前台色碼依 4.5 節）。
   - 底部註明：「授權期限與續約狀況可能隨時變動，實際下架時間請以各平台官方公告為準。」
 - **歷年／每季動畫總覽（`pages/archive.vue`）**：切換年份（1990～今年）、季度、排序（人氣／評分／趨勢），捲到底部時自動載入下一頁（排行榜也是），載入失敗時停下來並顯示重試按鈕。
 - **人氣排行榜（`pages/ranking.vue`）**：用 Bootstrap `nav-tabs` 切換「本季人氣榜」「歷年總人氣榜」「歷年高評分榜」，排序與顯示方式依 4.1.1 節。
@@ -371,6 +388,38 @@ anime-tw-guide/
 - 封面圖設定固定比例與 `loading="lazy"`，避免載入時版面跳動，也節省手機流量。
 - CSV 頁在手機上可以下載與上傳，但畫面提示「建議使用電腦填寫」。
 - **驗收**：每個頁面都要在 375px、768px、1280px 三種寬度檢查。
+
+### 4.5 視覺設計規則
+**核心想法**：前台像電影院，背景近乎全黑，讓海報當主角；重點色由**季節**決定，換季時會自動改變。共用樣式都在 `frontend/src/main.css`。
+
+| 前台底色 | 色碼 | 變數 |
+| :--- | :--- | :--- |
+| 頁面背景 | `#0d0b10` | `--site-bg` |
+| 面板與滿版色塊 | `#1a1620` | `--site-surface` |
+| 一般文字 | `#f5f1ea` | `--site-text` |
+| 次要文字 | `#a59dad` | `--bs-secondary-color` |
+
+| 季節 | 亮色 `--season-color`（按鈕、重點） | 暗色 `--season-deep`（首頁大字、大面積） |
+| :--- | :--- | :--- |
+| 冬 `WINTER` | 冰藍 `#a9d8f5` | `#3a7ba3` |
+| 春 `SPRING` | 櫻粉 `#ffb0c8` | `#b34d70` |
+| 夏 `SUMMER` | 水綠 `#5fd6c4` | `#1f8375` |
+| 秋 `FALL` | 柿橘 `#ffa64d` | `#b3611a` |
+| 沒有季度 `NONE` | 淡紫 `#d8c9f7` | `#7561a8` |
+
+- **前後台分開**：前台外框是 `.site`，並加上 `data-bs-theme="dark"`；後台沒有 `.site`，所以維持淺色。兩邊共用的元件要用 `--site-text`、`--site-surface` 等變數，不要直接寫白色或黑色。
+- **用法**：在元素加上 `data-season="FALL"`，裡面就能用 `var(--season-color)` 與 `var(--season-deep)` 取得顏色，不要直接寫死色碼。前台與後台外框預設為本季，歷年總覽用選擇的季度，詳情頁用作品播出的季度。
+- **亮色上面固定放深色文字**（`--site-ink`），不可放白字，否則看不清楚；暗色上面才放白字，而且只用在大型文字。
+- **狀態色**：不跟著季節改變，前台在 `.site` 覆蓋 Bootstrap 的變數：紅 `#c93842`、黃 `#f2cc5c`、藍 `#6fa8d6`、灰 `#5c5169`（已到期）。後台使用 Bootstrap 預設色。
+- **不使用 Sass**：季節色要在瀏覽器執行時切換，只有 CSS 變數做得到，所以覆蓋 Bootstrap 顏色一律用 CSS 變數。
+- **字型分工**（都是 OFL 授權，由 `@fontsource-variable` 套件提供，只下載畫面用到的字）：
+  - **宋體** `Noto Serif TC`（`--site-cover-font`）：只用在首頁的「秋番」大字。
+  - **黑體** `Noto Sans TC`：標題、內文、按鈕與選單。
+  - **圓體** `Chiron GoRound TC`（`--site-number-font`）：年份、名次、評分、收藏人數、播出時間與下架倒數。
+- **共用 class**：`season-band`（滿版色塊）、`page-title`（頁面大標題）、`panel`（圓角面板）。
+- **滾動視差**：只用在首頁主視覺。使用 `useParallax.js`，速度寫在元件的 CSS；訪客在系統設定「減少動態效果」時不啟用。
+- **只有首頁的主視覺做得很搶眼**，其他地方保持簡單；動畫海報不加卡片外框。
+- 後台以好讀好按為主，不使用深色配色：淺色背景、白色面板與表格，不使用大面積的季節色。
 
 ---
 
@@ -577,6 +626,7 @@ CREATE TABLE IF NOT EXISTS api_cache (
 | `GET /api/anime/season?year=&season=&sort=&page=` | 抓取當季或歷年季番（代理 AniList＋合併平台資料） | 公開 |
 | `GET /api/anime/ranking?type=&page=` | 取得人氣／評分排行榜（排序與分數都只用 AniList） | 公開 |
 | `GET /api/anime/search?q=` | 關鍵字搜尋動畫（中文先查本地標題，再查 AniList） | 公開 |
+| `GET /api/anime/schedule` | 取得本週每天播出的集數（節目表） | 公開 |
 | `GET /api/anime/expiring?platformId=` | 取得**下架倒數專區**清單（依 `expire_at` 排序） | 公開 |
 | `GET /api/anime/:anilistId` | 動畫詳情（整合 AniList＋Bangumi＋SQLite＋自動拼接 `watch_url`） | 公開 |
 | `POST /api/anime/:anilistId/reports` | 訪客送出資料錯誤回報（有次數限制） | 公開 |
@@ -618,7 +668,7 @@ Claude Code 在撰寫每個前後端檔案時，請遵守以下標準：
 
 > **目前進度（2026-12-27）**：第一版（Phase 1 至 Phase 5）已完成。啟動教學請看 `README.md`。
 >
-> **第一版完成後的調整**：歷年總覽與排行榜改成無限捲動；待補清單改成分頁；移除港澳地區設定，前台只顯示已確認台灣可看的平台。
+> **第一版完成後的調整**：歷年總覽與排行榜改成無限捲動；待補清單改成分頁；移除港澳地區設定，前台只顯示已確認台灣可看的平台；首頁改成雜誌風主視覺與橫向排行，並新增每日節目表；前台改成影院黑配色，並分工使用三種字體。
 >
 > **常用指令**：`npm run dev` 啟動網站、`npm run import:data` 更新中文標題與平台 ID、`npm run seed:demo` 寫入測試下架資料、`npm run seed:demo:clear` 清除測試資料、`npm run lint` 檢查程式、`npm run lint:fix` 自動修正。
 
